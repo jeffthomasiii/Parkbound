@@ -72,7 +72,7 @@ function mapPage(){
 }
 function fitTrip(){
  const stops=routes[trip.r].stops
- atlas.fitBounds(stops.map(s=>s.coords),{paddingTopLeft:[50,62],paddingBottomRight:[50,45],maxZoom:11,animate:false})
+ atlas.fitBounds(stops.map(s=>s.coords),{paddingTopLeft:[46,86],paddingBottomRight:[56,52],maxZoom:11,animate:false})
 }
 function focusStop(i,zoom=false){
  const stops=routes[trip.r].stops
@@ -84,10 +84,41 @@ function focusStop(i,zoom=false){
  atlas.pins.forEach((p,j)=>{
    p.setZIndexOffset(j===idx?1000:0)
    p.getElement()?.classList.toggle('chosen',j===idx)
-   if(j===idx)p.openTooltip()
-   else p.closeTooltip()
+   p.getElement()?.setAttribute('aria-pressed',String(j===idx))
  })
  if(zoom)atlas.setView(s.coords,Math.max(9,atlas.getZoom()),{animate:false})
+}
+function parkPin(stop,i){
+ return '<span class="pinFace">'+artwork(stop.name)+'</span><span class="pinOrder">'+(i+1)+'</span>'
+}
+// Place artwork beside tight groups. The short stem ends at the true park coordinate.
+function pinLayout(points,w,h){
+ const placed=[]
+ const options=[[0,-34],[32,-32],[-32,-32],[0,34],[-34,0],[34,0],[-40,34],[40,34],[-57,0],[57,0],[-52,-26],[52,-26],[0,58]]
+ for(let {x,y} of points){
+   let best,score=Infinity
+   for(let [dx,dy] of options){
+     const a=x+dx,b=y+dy
+     let cost=placed.reduce((n,p)=>n+Math.max(0,57-Math.abs(a-p.x))*Math.max(0,60-Math.abs(b-p.y)),0)
+     if(a<26||a>w-30||b<30||b>h-45)cost+=5000
+     if((a<116&&b<84)||(a>w-80&&b>h-135))cost+=450
+     if(cost<score){score=cost;best={x:a,y:b,dx,dy}}
+   }
+   placed.push(best)
+ }
+ return placed
+}
+function positionPins(m){
+ const size=m.getSize()
+ const points=m.pins.map(pin=>m.latLngToContainerPoint(pin.getLatLng()))
+ const positions=pinLayout(points,size.x,size.y)
+ positions.forEach(({dx,dy},i)=>{
+   const el=m.pins[i].getElement()
+   el.style.marginLeft=(dx-23)+'px'
+   el.style.marginTop=(dy-26)+'px'
+   el.style.setProperty('--reach',Math.hypot(dx,dy)+'px')
+   el.style.setProperty('--angle',Math.atan2(-dy,-dx)+'rad')
+ })
 }
 function initMap(){
  const stops=routes[trip.r].stops
@@ -102,8 +133,11 @@ function initMap(){
  layer.on('tileerror',()=>{if(atlas===m&&!$('atlas').querySelector('[data-ok]'))$('missing').hidden=false})
  layer.addTo(m)
  L.polyline(stops.map(s=>s.coords),{color:'#184e43',weight:4,dashArray:'7 8',interactive:false}).addTo(m)
- m.pins=stops.map((s,i)=>L.marker(s.coords,{title:s.name,icon:L.divIcon({className:'parkPin',html:String(i+1),iconSize:[32,32]})})
- .addTo(m).bindTooltip(s.name,{direction:'top',offset:[0,-16],permanent:true}).on('click',()=>focusStop(i,true)))
+ m.pins=stops.map((s,i)=>L.marker(s.coords,{title:(i+1)+'. '+s.name,icon:L.divIcon({className:'parkPin',html:parkPin(s,i),iconSize:[46,52]})})
+ .addTo(m).on('click',()=>focusStop(i,true)))
+ m.pins.forEach((p,i)=>{const el=p.getElement();el.setAttribute('role','button');el.setAttribute('aria-label','Stop '+(i+1)+', '+stops[i].name)})
+ m.on('moveend zoomend resize',()=>positionPins(m))
+ positionPins(m)
  focusStop(idx)
  observer=new ResizeObserver(()=>{if(m===atlas){m.invalidateSize();fitTrip()}})
  observer.observe($('atlas'))
@@ -118,7 +152,7 @@ function artwork(n){
 }
 function passport(){
  const controls=title('More',link('Find a park','searchPark()'))+tabs(['Passport','Settings'])
- if(tab)return controls+group(line(7,'Starting point',db.home||'Set your home city','edit(0)')+line(10,'Travel party',trip.vehicle,'edit(1)')+line(4,'Appearance',db.theme==='sage'?'Sage · Switch to light':'Light · Switch to Sage','theme()')+line(3,'Local data','Export or restore a backup','backup()')+line(1,'About Parkbound','Version 1.1 · Offline access','about()'))
+ if(tab)return controls+group(line(7,'Starting point',db.home||'Set your home city','edit(0)')+line(10,'Travel party',trip.vehicle,'edit(1)')+line(4,'Appearance',db.theme==='sage'?'Sage · Switch to light':'Light · Switch to Sage','theme()')+line(3,'Local data','Export or restore a backup','backup()')+line(1,'About Parkbound','Version 1.2 · Offline access','about()'))
  return controls+'<div>'+titleCost('Park passport',count()+' of 64')+'<progress max="64" value="'+count()+'"></progress></div><div class="tiles grow">'+collection.slice(slide,slide+6).map(n=>B(artwork(n)+'<span>'+n+(db.visits[n]?' ✓':'')+'</span>','visit('+catalog.indexOf(n)+')',db.visits[n]?'earned':'locked')).join('')+'</div><small class="optional">Tap a patch to record a visit and unlock its colors.</small>'+pager(64,6)
 }
 function sidePanel(){
