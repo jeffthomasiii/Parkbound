@@ -55,25 +55,93 @@ function outline(){let r=routes[trip.r];modal('Trip outline','<p>'+r.gateway+'</
 function parkInfo(i){idx=i;render();let r=routes[trip.r],s=r.stops[i],origin=i?r.stops[i-1].to:db.home
 let dir='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(s.to)+(origin?'&origin='+encodeURIComponent(origin):'')
 modal(s.name,'<b>'+span(i)+' · '+s.to+'</b><p>'+s.tip+'</p><small>Guide estimate · '+s.time+'. Based on the original itinerary, not live directions.</small><div class="actions"><a href="'+dir+'" target="_blank" rel="noopener">Directions ↗</a><a target="_blank" rel="noopener" href="https://www.nps.gov/'+s.code+'/">Park alerts ↗</a></div>'+B(db.visits[s.name]?'View passport entry':'Log visit','visit('+catalog.indexOf(s.name)+')','full secondary'))}
+let atlas,observer
+function disposeMap(){
+  observer?.disconnect()
+  atlas?.remove()
+  atlas=null
+}
 function mapPage(){
-let ps=routes[trip.r].stops,s=ps[idx],y=ps.map(p=>-p.coords[0]),x=ps.map(p=>p.coords[1]*Math.cos(y[0]*Math.PI/180)),delta=a=>Math.max(...a)-Math.min(...a),scale=Math.min(256/delta(x),154/delta(y)),point=(a,i,m)=>Math.round((a[i]-Math.min(...a)-delta(a)/2)*scale+m),points=ps.map((p,i)=>[point(x,i,180),point(y,i,110)])
-return title('Trip route',link('Itinerary →','go(3,1)'))+routeSelect()+'<div class="terrain grow"><svg viewBox="0 0 360 224" aria-label="Park positions north up"><text x="14" y="24" class="place">↑ N</text><polyline points="'+points.join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="6 4"/>'+points.map(([a,b],i)=>'<g role="button" tabindex="0" aria-label="'+ps[i].name+'" onclick="idx='+i+';render()" onkeydown="if(event.key===&quot;Enter&quot;){idx='+i+';render()}"><circle cx="'+a+'" cy="'+b+'" r="14" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/><text x="'+a+'" y="'+(b+5)+'" text-anchor="middle">'+(i+1)+'</text></g>').join('')+'<circle cx="'+points[idx][0]+'" cy="'+points[idx][1]+'" r="18" stroke="var(--ink)" stroke-width="2" fill="none" pointer-events="none"/></svg></div><small class="optional">Relative locations · Select a stop for driving directions</small><div class="panel row">'+B('←','idx=(idx+'+(ps.length-1)+')%'+ps.length+';render()','secondary')+'<div><small>Stop '+(idx+1)+' of '+ps.length+' · '+span(idx)+'</small><h3>'+s.name+'</h3></div>'+B('→','idx=(idx+1)%'+ps.length+';render()','secondary')+'</div>'+primary('Park details & directions','parkInfo(idx)')}
+ const r=routes[trip.r]
+ return title('Trip route',link('Itinerary →','go(3,1)'))+routeSelect()+
+ '<div class="mapBody grow"><section class="stopList"><h3>Route stops</h3>'+
+ r.stops.map((s,i)=>line('<span class="num">'+(i+1)+'</span>',s.name,span(i),'focusStop('+i+',true)')).join('')+
+ '<small>Dashed lines show the visit order. Open directions for roads and transfers.</small></section>'+
+ '<div class="mapFrame"><div id="atlas" aria-label="Interactive map of route stops"></div>'+B('Fit trip','fitTrip()','fit')+'<div id="missing" hidden>Map offline. Reconnect to load roads. '+link('Retry','render()')+'</div></div></div>'+
+ '<div class="row panel currentStop">'+B('←','focusStop(idx-1,true)','secondary')+'<div id="selectedStop"></div>'+B('→','focusStop(idx+1,true)','secondary')+'</div>'+primary('Park details & directions','parkInfo(idx)')
+}
+function fitTrip(){
+ const stops=routes[trip.r].stops
+ atlas.fitBounds(stops.map(s=>s.coords),{paddingTopLeft:[50,62],paddingBottomRight:[50,45],maxZoom:11,animate:false})
+}
+function focusStop(i,zoom=false){
+ const stops=routes[trip.r].stops
+ idx=(i+stops.length)%stops.length
+ const s=stops[idx]
+ $('selectedStop').innerHTML='<small>Stop '+(idx+1)+' of '+stops.length+' · '+span(idx)+'</small><h3>'+s.name+'</h3>'
+ document.querySelectorAll('.stopList .line').forEach((e,j)=>e.classList.toggle('chosen',idx===j))
+ if(!atlas)return
+ atlas.pins.forEach((p,j)=>{
+   p.setZIndexOffset(j===idx?1000:0)
+   p.getElement()?.classList.toggle('chosen',j===idx)
+   if(j===idx)p.openTooltip()
+   else p.closeTooltip()
+ })
+ if(zoom)atlas.setView(s.coords,Math.max(9,atlas.getZoom()),{animate:false})
+}
+function initMap(){
+ const stops=routes[trip.r].stops
+ if(!window.L){$('missing').hidden=false;focusStop(idx);return}
+ const m=atlas=L.map('atlas',{zoomSnap:0.25,attributionControl:true,zoomControl:false,minZoom:2,maxZoom:18})
+ m.attributionControl.setPrefix(false)
+ L.control.zoom({position:'bottomright'}).addTo(m)
+ fitTrip()
+ const layer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'})
+ layer.on('load',()=>{if(atlas===m)$('missing').hidden=!!$('atlas').querySelector('.leaflet-tile-loaded[data-ok]')})
+ layer.on('tileload',e=>{e.tile.dataset.ok='1';if(m===atlas)$('missing').hidden=true})
+ layer.on('tileerror',()=>{if(atlas===m&&!$('atlas').querySelector('[data-ok]'))$('missing').hidden=false})
+ layer.addTo(m)
+ L.polyline(stops.map(s=>s.coords),{color:'#184e43',weight:4,dashArray:'7 8',interactive:false}).addTo(m)
+ m.pins=stops.map((s,i)=>L.marker(s.coords,{title:s.name,icon:L.divIcon({className:'parkPin',html:String(i+1),iconSize:[32,32]})})
+ .addTo(m).bindTooltip(s.name,{direction:'top',offset:[0,-16],permanent:true}).on('click',()=>focusStop(i,true)))
+ focusStop(idx)
+ observer=new ResizeObserver(()=>{if(m===atlas){m.invalidateSize();fitTrip()}})
+ observer.observe($('atlas'))
+}
 function pager(n,step){let end=Math.ceil(n/step);return '<div class="row">'+B('← Previous','slide='+(slide?slide-step:(end-1)*step)+';render()','link')+'<small>'+(1+slide/step)+' / '+end+'</small>'+B('Next →','slide='+(slide+step>=n?0:slide+step)+';render()','link')+'</div>'}
-function visit(i){let n=catalog[i];modal(n,'<form id="entry"><label>Visit date<input required type="date" value="'+esc(db.visits[n]||new Date().toLocaleDateString('sv-SE'))+'"></label><button class="primary">Save visit</button>'+(db.visits[n]?B('Remove visit','delete db.visits[catalog['+i+']];persist();closeBox();render()','danger'):'')+'</form>');$('entry').onsubmit=e=>{e.preventDefault();db.visits[n]=e.target.querySelector('input').value;persist();closeBox();render()}}
-function passport(){let list=[...parks,...catalog.filter(p=>!parks.includes(p))];return title('More',link('Find a park','searchPark()'))+tabs(['Passport','Settings'])+(tab?group(line(7,'Starting point',db.home||'Set your home city','edit(0)')+line(10,'Travel party',trip.vehicle,'edit(1)')+line(4,'Appearance',db.theme==='sage'?'Sage · Switch to ivory':'Ivory · Switch to Sage','theme()')+line(3,'Local data','Export or restore a backup','backup()')+line(1,'About Parkbound','Installation & offline access','about()')):'<div>'+titleCost('Park passport',count()+' of 64')+'<progress max="64" value="'+count()+'"></progress></div><div class="tiles grow">'+list.slice(slide,slide+6).map(n=>{let i=parks.indexOf(n);return B((i>=0?badge(i):'<span class="num">'+(db.visits[n]?'✓':n[0])+'</span>')+n+(db.visits[n]?' ✓':''),'visit('+catalog.indexOf(n)+')',db.visits[n]?'':'locked')}).join('')+'</div><small class="optional">Tap a park to record a visit.</small>'+pager(64,6))}
+function visit(i){let n=catalog[i];modal(n,'<div class="visitArt">'+artwork(n)+'</div><form id="entry"><label>Visit date<input required type="date" value="'+esc(db.visits[n]||new Date().toLocaleDateString('sv-SE'))+'"></label><button class="primary">Save visit</button>'+(db.visits[n]?B('Remove visit','delete db.visits[catalog['+i+']];persist();closeBox();render()','danger'):'')+'</form>');$('entry').onsubmit=e=>{e.preventDefault();db.visits[n]=e.target.querySelector('input').value;persist();closeBox();render()}}
+const collection=[...parks,...catalog.filter(p=>!parks.includes(p))]
+function artwork(n){
+ const j=collection.indexOf(n)-6
+ if(j<0)return badge(j+6)
+ return '<span class="embroidered" style="background-image:url(patches'+Math.floor(j/12)+'.webp);background-position:'+((j%4)*100/3)+'% '+(Math.floor(j%12/4)*50)+'%"></span>'
+}
+function passport(){
+ const controls=title('More',link('Find a park','searchPark()'))+tabs(['Passport','Settings'])
+ if(tab)return controls+group(line(7,'Starting point',db.home||'Set your home city','edit(0)')+line(10,'Travel party',trip.vehicle,'edit(1)')+line(4,'Appearance',db.theme==='sage'?'Sage · Switch to light':'Light · Switch to Sage','theme()')+line(3,'Local data','Export or restore a backup','backup()')+line(1,'About Parkbound','Version 1.1 · Offline access','about()'))
+ return controls+'<div>'+titleCost('Park passport',count()+' of 64')+'<progress max="64" value="'+count()+'"></progress></div><div class="tiles grow">'+collection.slice(slide,slide+6).map(n=>B(artwork(n)+'<span>'+n+(db.visits[n]?' ✓':'')+'</span>','visit('+catalog.indexOf(n)+')',db.visits[n]?'earned':'locked')).join('')+'</div><small class="optional">Tap a patch to record a visit and unlock its colors.</small>'+pager(64,6)
+}
+function sidePanel(){
+ const t=trip,r=routes[t.r]
+ if(page===4)return '<aside class="summary"><div class="scene">'+pic(t.r)+'<span class="eyebrow">Park passport</span><h2>'+count()+' of 64 visited</h2></div>'+title('Travel preferences')+'<p>'+esc(db.home||'Choose a starting city')+'<br>'+esc(t.vehicle)+'</p>'+B('Plan a trip','go(2)','secondary')+'</aside>'
+ return '<aside class="summary"><div class="scene">'+pic(t.r)+'<span class="eyebrow">'+r.month+' · '+r.stops.length+' parks</span><h2>'+r.name+'</h2></div>'+title('Estimated cost',money(total(t)))+Object.entries(costs(t)).map(([n,v])=>'<div class="breakdown">'+titleCost(n,money(v))+'<progress value="'+v+'" max="'+Math.max(total(t),1)+'"></progress></div>').join('')+link('Review route →','go(1)')+'</aside>'
+}
 function searchPark(){modal('All 64 parks','<select aria-label="Park" id="park">'+catalog.map((p,i)=>'<option value="'+i+'">'+p+(db.visits[p]?' ✓':'')+'</option>').join('')+'</select><div class="actions">'+primary('Visit record',"visit(+$('park').value)")+'</div>')}
 function theme(){db.theme=db.theme==='sage'?'light':'sage';persist();render()}
-function about(){modal('Parkbound','<p>A pocket guide to 12 seasonal trips and 64 parks. Trip dates, costs and driving times are estimates. Check current road, pet and trailer restrictions with each park.</p><p>Use the browser menu to install or add to your home screen. On iPhone, use Share → Add to Home Screen.</p><p>'+('serviceWorker' in navigator&&navigator.serviceWorker.controller?'Offline app active.':'Open online and reload once for offline access.')+' External links need a connection. Data stays in this browser. Scenic images are illustrations.</p>')}
+function about(){modal('Parkbound','<p>A pocket guide to 12 seasonal trips and 64 parks. Trip dates, costs and driving times are estimates. Check current road, pet and trailer restrictions with each park.</p><p>Use the browser menu to install or add to your home screen. On iPhone, use Share → Add to Home Screen.</p><p>'+('serviceWorker' in navigator&&navigator.serviceWorker.controller?'Offline app active.':'Open online and reload once for offline access.')+' Map tiles and external links need a connection. Data stays in this browser. Scenic images are illustrations.</p>')}
 function backup(){modal('Local data','<p>Backups include your starting city, notes, saved trips and visits. Restoring replaces your current records.</p>'+B('Export backup','exportData()','primary full')+'<p><label>Restore from backup<input type="file" accept=".json" onchange="restore(this.files[0])"></label></p>')}
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='Parkbound-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 async function restore(f){if(!f)return;try{let b=JSON.parse(await f.text()),valid=t=>t&&Number.isInteger(t.r)&&routes[t.r]&&Object.keys(defaults(0)).every(k=>typeof t[k]===typeof defaults(0)[k]&&(typeof t[k]!=='number'||Number.isFinite(t[k])&&t[k]>=0&&t[k]<=1000000))&&t.mpg>=1&&t.days>=1
 if(!valid(b.draft)||!Array.isArray(b.saved)||!b.saved.every(valid)||typeof b.home!=='string'||!['light','sage'].includes(b.theme)||!Object.entries(b.visits).every(([p,d])=>catalog.includes(p)&&typeof d==='string'))throw Error()
 if(confirm('Replace existing trips and visits with this backup?')){db=b;trip=b.draft;idx=0;persist();go(4)}}catch{alert('Select a valid Parkbound backup.')}}
 function render(){
+disposeMap()
 document.body.className=db.theme==='light'?'light':''
-document.querySelector('meta[name="theme-color"]').content=db.theme==='light'?'#fff7e9':'#203630'
-$('root').innerHTML='<header>'+B('<img src="icon192.png" alt="">Parkbound','go(0)','brand')+'<div>'+B(icon(7),'searchPark()','find')+B(db.theme==='sage'?'☀':'☾','theme()','theme')+'</div></header><main class="'+(page?'':'explore')+'">'+[explore,mapPage,plan,tripsPage,passport][page]()+'</main><nav>'+names.map((n,i)=>B(icon(i)+n,'go('+i+')',i===page?'active':'')).join('')+'</nav>'
+document.querySelector('meta[name="theme-color"]').content=db.theme==='light'?'#f6f8f3':'#35483e'
+$('root').innerHTML='<header>'+B('<img src="icon192.png" alt="">Parkbound','go(0)','brand')+'<div>'+B(icon(7),'searchPark()','find')+B(db.theme==='sage'?'☀':'☾','theme()','theme')+'</div></header><main class="'+(['explore','mapView','planner','journey','account'][page]+(page===2||page===3||page===4&&tab?' workspace':''))+'">'+[explore,mapPage,plan,tripsPage,passport][page]()+(page===2||page===3||page===4&&tab?sidePanel():'')+'</main><nav>'+names.map((n,i)=>B(icon(i)+n,'go('+i+')',i===page?'active':'')).join('')+'</nav>'
+if(page===1)initMap()
 document.querySelector('.find').setAttribute('aria-label','Find park in passport');document.querySelector('.theme').setAttribute('aria-label','Change theme')
 }
 render()
+if('serviceWorker' in navigator){let controlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(controlled&&!$('modal').open)location.reload()})}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify('Offline storage unavailable'))
