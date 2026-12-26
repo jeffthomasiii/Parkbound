@@ -9,3 +9,11 @@ The 12 suggested trips use Southern California as a starting region for driving 
 Trips and visits stay in local browser storage. Export a backup from More before switching devices or clearing site data. Reopen after the first online visit to use cached resources. Update the cache version in sw.js when publishing changes.
 
 Scenic artwork and badge illustrations are AI-generated. They are illustrative and unsuitable for wayfinding.
+
+## Planning in version 1.3
+
+Plan → Route & parks lets you choose half-day or full-day visits, skip stops, add travel days and set a departure date. Each included park starts on a new day. You can mark past visits without a date in More → Passport. Keeping or skipping visited parks affects only the plan being edited. Save before switching routes.
+
+Budget → Fuel uses rough, editable state mileage sequences for drives from the Inland Empire or the listed regional gateways. Review the route after changing origin or removing parks. Include all miles in order, including the return drive. The Google Maps link sends the selected route and origin to Google when opened.
+
+Fuel prices are a snapshot of [AAA state averages](https://gasprices.aaa.com/state-gas-price-averages/) from December 26, 2026. The median is across 50 state averages. Premium is the default. Enter current prices for each state as needed. Fuel range is MPG × tank gallons × usable fraction, rounded down to whole miles. Starting with a full tank, each interval is priced at its starting state, with an optional override at mile zero. The estimate counts only gallons consumed. Refill targets are approximate mileage markers. Check actual station availability separately.

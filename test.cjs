@@ -12,9 +12,31 @@ for(let n=0;n<64;n+=6){slide=n;assert.equal((passport().match(/class="locked"/g)
 const [first,second]=pinLayout([{x:280,y:120},{x:265,y:136}],358,400)
 assert.ok(Math.abs(first.x-second.x)>=50||Math.abs(first.y-second.y)>=52)
 slide=0
-assert.equal(total({...defaults(0),days:10,mpg:10,gas:4}),1790)
+const sample={...defaults(0),days:10,mpg:10,tank:20,reserve:25,first:4,prices:{CA:4},segments:[{state:"CA",miles:1000}]}
+assert.equal(total(sample),1790)
+const leg=fuel({...sample,segments:[{state:"CA",miles:150},{state:"NV",miles:100}],prices:{NV:5}})
+assert.equal(leg.cost,110)
+assert.equal(leg.rows[1].at,150)
+assert.equal(leg.rows[1].state,"NV")
+assert.equal(fuel({...sample,segments:[{state:"CA",miles:150}]}).rows.length,1)
+assert.equal(costs({...sample,days:1}).Overnights,0)
+assert.equal(total({...sample,flights:30,fees:5}),1825)
+assert.equal(upgrade({...sample,stay:null,miles:200,gas:5}).prices.FL,5)
+trip=defaults(1)
+trip.stay=[1,.5,2]
+assert.equal(span(2),"Days 3–4")
+trip.stay[2]=0
+assert.equal(span(1),"Day 2 · Half day")
+assert.ok(!mapPage().includes("Channel Islands"))
+assert.equal(selected().length,2)
+db.home="Moreno Valley, CA"
+assert.equal(defaults(5).segments.map(x=>x.state).join(),"CA,NV,AZ,UT,CO,UT,AZ,NV,CA")
+db.home=""
 for(let i=0;i<12;i++){
  trip=defaults(i)
+ assert.equal(trip.days,trip.stay.reduce((n,v)=>n+v,0)+trip.after)
+ assert.ok(fuel(trip).cost>0)
+ assert.ok(fuel({...trip,segments:corridor({...trip,fly:false})}).cost>0)
  routes[i].stops.forEach((s,j)=>{
    const html=parkPin(s,j)
    assert.ok(collection.includes(s.name),s.name)

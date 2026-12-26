@@ -63,3 +63,22 @@ main.account:not(.workspace){max-width:1520px;gap:18px}.account:not(.workspace) 
 .parkPin.chosen,.parkPin:focus-visible{--rim:#ffb263;filter:drop-shadow(0 1px 1px #13382b) drop-shadow(0 3px 4px #18362988)}
 .parkPin.chosen .pinOrder{background:var(--rim);color:#16372d;border-color:#173e32}
 .parkPin.chosen .pinFace,.parkPin:hover .pinFace{transform:scale(1.09)}
+
+/* Trip editors */
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px}
+#adjust{grid-template-columns:minmax(0,1fr);gap:11px}
+#adjust label,#adjust input{min-width:0;max-width:100%}
+#adjust input[type=date]{appearance:none}
+#adjust label:has(select[name^=p]){display:grid;grid-template-columns:1fr 38%;align-items:center;gap:10px}
+#adjust select[name^=p]{margin:0}
+#adjust button:disabled{opacity:.48}
+#adjust small,dialog small{display:block;line-height:1.42}
+dialog .stack .line{min-height:64px}
+dialog .stack .line small{display:block}
+dialog small a{padding:0;min-height:28px}
+.receipt{border-top:1px solid var(--line);padding:10px 0}
+.receipt .row{margin:0}
+@media(max-width:849px) and (orientation:portrait){
+.journey .stack .line{flex:1 1 60px;min-height:38px}
+.planner .line small{display:block}
+}
