@@ -104,11 +104,6 @@ dialog small a{padding:0;min-height:28px}
 #matches .line{min-height:64px;padding:6px 0}
 #matches .patch,#matches .embroidered{width:46px;height:46px;flex-shrink:0}
 #matches .line small,.fieldguide .line small{display:block}
-#modal.tour{margin:auto auto max(14px,env(safe-area-inset-bottom));box-shadow:0 12px 54px #0005}
-#modal.tour::backdrop{background:#08160f60}
-#modal.tour .fieldguide{gap:9px}
-#modal.tour progress{height:5px;width:100%}
-@media(min-width:850px){#modal.tour{margin:auto 5vw 5vh auto}}
 @media(max-width:380px),(max-height:670px){
 #modal{padding:14px}
 .fieldguide{gap:10px;font-size:14px}
@@ -117,3 +112,26 @@ dialog small a{padding:0;min-height:28px}
 .fieldguide h3{font-size:19px}
 .resources a{font-size:13px}
 }
+
+/* The modal keeps the app inert while the ring exposes the actual control. */
+#modal.tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;padding:0;margin:0;background:transparent;overflow:hidden}
+#modal.tour::backdrop{background:transparent}
+#spotlight{position:absolute;border-radius:14px;box-shadow:0 0 0 3px #ffc18a,0 0 0 5px #30221360,0 0 0 200vmax #05100dd1;pointer-events:none}
+#coach{position:absolute;width:min(354px,100% - 24px);background:var(--bg);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 10px 32px #0004}
+#coach:before{content:"";position:absolute;width:16px;height:16px;background:var(--bg);transform:translate(-50%,-50%) rotate(45deg)}
+#coach[data-side=above]:before{left:var(--ax);top:100%}
+#coach[data-side=below]:before{left:var(--ax);top:0}
+#coach[data-side=left]:before{left:100%;top:var(--ay)}
+#coach[data-side=right]:before{left:0;top:var(--ay)}
+#coach .fieldguide{padding:10px 18px 16px;gap:9px;overflow:auto;position:relative}
+#coach .link{min-height:36px}
+#coach h2{font-size:22px;line-height:1.2}
+#coach progress{width:100%;height:4px;accent-color:var(--accent)}
+#coach .actions{margin-top:4px}
+#coach .primary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-height:670px),(max-width:360px){
+#coach .fieldguide{gap:6px;padding:6px 14px 13px;font-size:14px;line-height:1.35}
+#coach h2{font-size:19px}
+#coach .actions button{min-height:40px}
+}
+@media(orientation:landscape) and (max-height:490px){#coach{width:min(305px,47vw)}}

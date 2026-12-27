@@ -124,7 +124,7 @@ function plan(){
  line(2,(t.date?fmt(t.date):t.custom.time?'Your plan':'Suggested')+' · '+t.days+' days','Parkbound suggests '+r.min+'–'+r.max+' days','schedule()')+
  line(10,t.adults+' travelers · '+t.dogs+' dogs',(t.party?'Your party':t.custom.legacy?'Previous':'Sample')+' · '+t.vehicle,'partyEdit()')+
  line(11,label+' · '+money(t.limit),amount+' · Edit costs','switchTab(1)')+
- line(1,'Route & parks · '+selected().length+' of '+r.stops.length,(seen?seen+' visited · Keep or skip':'Suggested stops')+' · Edit days','schedule()')
+ line(1,'Route & parks · '+selected().length+' of '+r.stops.length,(seen?seen+' visited · Keep or skip':'Suggested stops')+' · Edit days','schedule()',' parkDays')
  return title('Plan a trip',link('Route info','detail('+t.r+')'))+routeSelect()+tabs(['Preferences','Budget'])+group(tab?budget:prefs)+
  '<div class="actions">'+B('Itinerary','go(3,1)','secondary')+primary(t.id?'Update trip':'Save trip','saveTrip()')+'</div>'
 }
@@ -302,7 +302,7 @@ function persist(){db.draft=trip;try{localStorage.setItem(key,JSON.stringify(db)
 const B=(s,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+s+'</button>'
 const primary=(s,f)=>B(s,f,'primary'),link=(s,f)=>B(s,f,'link'),pic=i=>'<img alt="" src="'+routes[i].img+'">',badge=i=>'<img class="patch" alt="" src="badge'+i+'.webp">'
 const title=(s,b='')=>'<div class="row"><h2>'+s+'</h2>'+b+'</div>',group=s=>'<div class="stack grow">'+s+'</div>',tabs=arr=>'<div class="tabs">'+arr.map((n,i)=>B(n,'switchTab('+i+')',tab===i?'active':'')).join('')+'</div>'
-const line=(i,a,b,fn)=>B((typeof i==='number'?icon(i):i)+'<div>'+esc(a)+'<small>'+esc(b)+'</small></div>'+icon(6),fn,'line')
+const line=(i,a,b,fn,extra='')=>B((typeof i==='number'?icon(i):i)+'<div>'+esc(a)+'<small>'+esc(b)+'</small></div>'+icon(6),fn,'line'+extra)
 const count=()=>Object.keys(db.visits).length
 function modal(name,html){
  const d=$('modal')
@@ -315,7 +315,7 @@ function switchTab(i){tab=i;slide=0;render()}
 function routeSelect(){return '<select aria-label="Seasonal route" onchange="choose(+this.value,page)">'+routes.map((r,i)=>'<option value="'+i+'" '+(i===trip.r?'selected':'')+'>'+r.month+' · '+r.name+'</option>').join('')+'</select>'}
 function explore(){
 let r=routes[trip.r],alt=[1,4,3,9].filter(i=>i!==trip.r).slice(0,2)
-return '<div class="scene grow">'+pic(trip.r)+'<span class="eyebrow">'+r.month+' · Featured road trip</span><h1>'+r.name+'</h1>'+r.min+'–'+r.max+' days &nbsp; · &nbsp; '+r.stops.length+' parks'+primary('View trip '+icon(5),'detail('+trip.r+')')+'</div>'+title('Road trips',link('All 12 routes →','browse(0)'))+'<div class="duo">'+alt.map(i=>B(pic(i)+'<h3>'+routes[i].name+'</h3><small>'+routes[i].month+' · '+routes[i].min+'–'+routes[i].max+' days</small>','detail('+i+')','scene')).join('')+'</div>'+B(badge(0)+'<div>Park passport<small>'+count()+' of 64 parks visited</small></div>'+icon(6),'go(4)','passport optional')
+return '<div class="scene grow">'+pic(trip.r)+'<span class="eyebrow">'+r.month+' · Featured road trip</span><h1>'+r.name+'</h1>'+r.min+'–'+r.max+' days &nbsp; · &nbsp; '+r.stops.length+' parks'+primary('View trip '+icon(5),'detail('+trip.r+')')+'</div>'+title('Road trips',B('All 12 routes →','browse(0)','link routesLink'))+'<div class="duo">'+alt.map(i=>B(pic(i)+'<h3>'+routes[i].name+'</h3><small>'+routes[i].month+' · '+routes[i].min+'–'+routes[i].max+' days</small>','detail('+i+')','scene')).join('')+'</div>'+B(badge(0)+'<div>Park passport<small>'+count()+' of 64 parks visited</small></div>'+icon(6),'go(4)','passport optional')
 }
 function browse(k){modal('Seasonal trips','<div class="stack">'+routes.slice(k,k+4).map((r,i)=>line('<img class="patch" src="'+r.img+'" alt="">',r.name,r.month+' • '+r.min+'–'+r.max+' days','detail('+(k+i)+')')).join('')+'</div><div class="actions">'+B('Previous','browse('+(k+8)%12+')','secondary')+B((k/4+1)+' / 3 · Next','browse('+(k+4)%12+')','secondary')+'</div>')}
 function detail(i){let r=routes[i];modal(r.name,'<p class="eyebrow">'+'Parkbound suggestion · '+r.month+' • '+r.min+'–'+r.max+' days</p><b>'+r.stops.map(s=>s.name).join(' → ')+'</b><p>'+r.gateway+'</p><p>'+r.tip+'</p><div class="actions">'+B('See map','choose('+i+',1)','secondary')+primary('Plan trip','choose('+i+')')+'</div>')}
@@ -326,7 +326,7 @@ function removeTrip(){db.saved=db.saved.filter(t=>t.id!==trip.id);trip.id='';per
 function itinerary(){return group(selected().map((s,i)=>line('<span class="num">'+(i+1)+'</span>',s.name,span(i),'parkInfo('+i+')')).join('')+line(2,'Edit days & parks',trip.days+' days','schedule()')+line(3,'Trip notes',trip.notes?'View or edit notes':'Add notes','edit(4)'))}
 function tripsPage(){
 let r=routes[trip.r],t=trip,ls=db.saved.slice(slide,slide+4)
-return title('My Trips',tab?link('Edit trip','go(2)'):link('New trip +','newTrip()'))+tabs(['Saved','Itinerary'])+(tab?'<div class="row"><b>'+r.name+'</b>'+link('Outline','outline()')+'</div>'+itinerary()+'<div class="actions">'+B('View map','go(1)','secondary')+primary(t.id?'Update trip':'Save trip','saveTrip()')+'</div>':ls.length?group(ls.map((s,i)=>line('<img class="patch" src="'+routes[s.r].img+'" alt="">',routes[s.r].name,(s.date?fmt(s.date):'Flexible')+' · '+s.days+' days · '+money(total(s)),'loadTrip('+(slide+i)+')')).join(''))+(db.saved.length>4?pager(db.saved.length,4):'')+(t.id?B('Remove selected · '+r.name,"modal('Remove saved trip?',primary('Remove from device','removeTrip()'))",'danger'):''):'<div class="scene grow">'+pic(t.r)+'<h1>Save your first trip</h1>'+r.name+primary('Continue planning','go(2)')+'</div>')
+return title('My Trips',tab?link('Edit trip','go(2)'):link('New trip +','newTrip()'))+tabs(['Saved','Itinerary'])+(tab?'<div class="row"><b>'+r.name+'</b>'+B('Outline','outline()','link outlineLink')+'</div>'+itinerary()+'<div class="actions">'+B('View map','go(1)','secondary')+primary(t.id?'Update trip':'Save trip','saveTrip()')+'</div>':ls.length?group(ls.map((s,i)=>line('<img class="patch" src="'+routes[s.r].img+'" alt="">',routes[s.r].name,(s.date?fmt(s.date):'Flexible')+' · '+s.days+' days · '+money(total(s)),'loadTrip('+(slide+i)+')')).join(''))+(db.saved.length>4?pager(db.saved.length,4):'')+(t.id?B('Remove selected · '+r.name,"modal('Remove saved trip?',primary('Remove from device','removeTrip()'))",'danger'):''):'<div class="scene grow">'+pic(t.r)+'<h1>Save your first trip</h1>'+r.name+primary('Continue planning','go(2)')+'</div>')
 }
 function newTrip(){choose(trip.r,2,true)}
 function parkInfo(i){idx=i;render();let r=routes[trip.r],s=selected()[i],origin=i?selected()[i-1].to:start(trip)

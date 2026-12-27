@@ -112,10 +112,10 @@ function showMatches(filter){
  $('matches').scrollTop=0
 }
 function about(){
- modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.4</b><small>Independent trip planner</small></div></div>'+
+ modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.5</b><small>Independent trip planner</small></div></div>'+
  '<p>Use Parkbound to group parks into trips, compare travel days and costs, and remember where you’ve been. Parkbound is independent of the National Park Service.</p>'+
  '<p>Use the '+officialApp+' and park websites for current alerts, maps, permits and visitor guidance. Download park content there before leaving coverage.</p>'+
- '<div class="stack">'+line(1,'Replay tour','Five quick stops','startTour()')+line(3,'Terms of use','Planning, privacy and external links','terms(false)')+'</div>'+
+ '<div class="stack">'+line(1,'Replay tour','Seven guided steps','startTour()')+line(3,'Terms of use','Planning, privacy and external links','terms(false)')+'</div>'+
  '<small>Install from your browser menu or use Share → Add to Home Screen on iPhone. '+('serviceWorker' in navigator&&navigator.serviceWorker.controller?'Offline app active.':'Open online and reload once for offline use.')+' Park pages and notes work offline once cached. Map tiles and external sites need internet.</small></div>')
 }
 const termsKey='parkbound.terms',termsVersion='1.0'
@@ -142,28 +142,103 @@ function acceptTerms(){
  startTour()
 }
 const tourStops=[
- [0,0,'Pick a season','Open All 12 routes to compare months and suggested trip lengths. Choose a route to see the parks in order.'],
- [1,0,'See the route','Tap a numbered patch for a park. Dashed lines show visit order. Open directions for the actual drive.'],
- [2,0,'Make it yours','Use Route & parks to shorten visits or skip parks you’ve seen. In Budget, adjust your MPG, fuel prices and nightly costs.'],
- [3,1,'Keep your itinerary','Save your trip before switching routes. Open Outline for the schedule and your park notes. Export a backup in Settings.'],
- [4,0,'Build your passport','Tap a patch for planning tips and official NPS links. Log an earlier visit even if you can’t remember the date. Find a park filters by state or visit status.']
+ [0,0,'.explore .routesLink','Pick a season','Open <b>All 12 routes</b> to compare months, parks and trip lengths.'],
+ [1,0,'.parkPin.chosen','Follow the numbered pins','Select a badge to see the stop. Numbers show visit order.'],
+ [2,0,'.planner .parkDays','Choose your stops','Open <b>Route & parks</b> to set days at each park or skip places you’ve visited.'],
+ [2,0,'.planner .tabs button:last-child','Estimate your costs','Open <b>Budget</b> to adjust fuel, lodging, food and fees.'],
+ [2,0,'.planner .actions .primary','Keep your plan','Save or update your trip before switching routes.'],
+ [3,1,'.journey .outlineLink','See your schedule','Open <b>Outline</b> to review each day and your park notes together.'],
+ [4,0,'.tiles button:first-child','Build your passport','Open <b>Zion</b> for tips, NPS links and visit history.']
 ]
-let returnTo
-function startTour(){returnTo={page,tab,slide,idx};tour(0)}
+let returnTo,trackTour,frame
+function startTour(){
+ returnTo={page,tab,slide,idx,x:scrollX,y:scrollY}
+ tour(0)
+}
+// Place the tip against a free edge of the highlighted control.
+function coachPosition(w,h,b,cw,ch){
+ const clamp=(n,max)=>Math.min(Math.max(n,12),max-12)
+ const x=(b.left+b.right)/2,y=(b.top+b.bottom)/2,gap=19
+ const sides=[
+  ['above',x-cw/2,b.top-gap-ch,b.top-gap-12],
+  ['below',x-cw/2,b.bottom+gap,h-b.bottom-gap-12],
+  ['right',b.right+gap,y-ch/2,w-b.right-gap-12],
+  ['left',b.left-gap-cw,y-ch/2,b.left-gap-12]
+ ]
+ const order=w>h&&h<500?[2,3,0,1]:[0,1,2,3]
+ const matches=order.map(i=>sides[i]).filter(([side,,,space])=>space>=(['above','below'].includes(side)?ch:cw))
+ const [side,l,t,space]=matches[0]||(sides[0][3]>sides[1][3]?sides[0]:sides[1])
+ const height=matches.length?ch:Math.min(ch,Math.max(64,space))
+ const left=clamp(l,w-cw),top=clamp(t,h-height)
+ return {side,left,top,height,arrowX:Math.max(21,Math.min(cw-21,x-left)),arrowY:Math.max(21,Math.min(height-21,y-top))}
+}
+function stopTracking(){
+ trackTour?.disconnect()
+ atlas?.off('moveend zoomend resize',queuePosition)
+ cancelAnimationFrame(frame)
+ window.removeEventListener('resize',queuePosition)
+ window.removeEventListener('scroll',queuePosition)
+}
+function queuePosition(){
+ cancelAnimationFrame(frame)
+ frame=requestAnimationFrame(placeCoach)
+}
+function placeCoach(){
+ const d=$('modal'),card=$('coach'),ring=$('spotlight')
+ if(!card||!d.open)return
+ const target=document.querySelector(tourStops[+card.dataset.step][2])
+ const fallback=!target&&page===1
+ const el=fallback?document.querySelector('.mapView select'):target
+ if(!el)return
+ if(fallback){
+ $('coachTitle').textContent='Choose a route'
+ $('coachText').textContent='Use this menu to choose which seasonal trip to display on the map.'
+ }
+ const r=el.getBoundingClientRect(),w=d.clientWidth,h=d.clientHeight
+ const b={left:r.left-5,top:r.top-5,right:r.right+5,bottom:r.bottom+5}
+ Object.assign(ring.style,{left:b.left+'px',top:b.top+'px',width:r.width+10+'px',height:r.height+10+'px'})
+ const text=card.querySelector('.fieldguide')
+ const p=coachPosition(w,h,b,card.offsetWidth,text.scrollHeight)
+ card.dataset.side=p.side
+ card.style.left=p.left+'px';card.style.top=p.top+'px'
+ card.style.setProperty('--ax',p.arrowX+'px')
+ card.style.setProperty('--ay',p.arrowY+'px')
+ text.style.maxHeight=p.height+'px'
+}
 function tour(i){
- const [screen,sub,heading,body]=tourStops[i],d=$('modal')
- page=screen;tab=sub;slide=0;render()
+ stopTracking()
+ const [screen,sub,selector,heading,body]=tourStops[i],d=$('modal'),n=tourStops.length
+ page=screen;tab=sub;slide=0;idx=0;render()
  d.classList.add('tour')
- d.setAttribute('aria-label','Parkbound tour')
+ d.removeAttribute('aria-label')
+ d.setAttribute('aria-labelledby','coachTitle')
+ d.setAttribute('aria-describedby','coachText')
  d.oncancel=e=>{e.preventDefault();finishTour()}
- d.innerHTML='<div class="fieldguide"><div class="row"><span class="eyebrow">'+names[screen]+' · '+(i+1)+' of 5</span>'+link('Skip tour','finishTour()')+'</div>'+
- '<progress max="5" value="'+(i+1)+'"></progress><h2>'+heading+'</h2><p>'+body+'</p><div class="actions">'+(i?B('Back','tour('+(i-1)+')','secondary'):'')+primary(i===4?'Finish':'Next',i===4?'finishTour()':'tour('+(i+1)+')')+'</div></div>'
+ d.innerHTML='<div aria-hidden="true" id="spotlight"></div><section id="coach" data-step="'+i+'"><div class="fieldguide"><div class="row"><span class="eyebrow">'+names[screen]+' · '+(i+1)+' of '+n+'</span>'+link('Skip tour','finishTour()')+'</div>'+
+ '<progress aria-label="Tour progress" max="'+n+'" value="'+(i+1)+'"></progress><h2 id="coachTitle">'+heading+'</h2><p id="coachText">'+body+'</p><div class="actions">'+(i?B('Back','tour('+(i-1)+')','secondary'):'')+primary(i===n-1?'Finish':'Next',i===n-1?'finishTour()':'tour('+(i+1)+')')+'</div></div></section>'
  if(!d.open)d.showModal()
- d.scrollTop=0;d.querySelector('.primary').focus({preventScroll:true})
+ const el=document.querySelector(selector)||document.querySelector('.mapView select')
+ if(el){
+ const rect=el.getBoundingClientRect()
+ if(rect.top<10||rect.bottom>innerHeight-10)el.scrollIntoView({block:'center',behavior:'instant'})
+ }
+ trackTour=new ResizeObserver(queuePosition)
+ if(el)trackTour.observe(el)
+ trackTour.observe($('coach'))
+ trackTour.observe(d)
+ atlas?.on('moveend zoomend resize',queuePosition)
+ window.addEventListener('resize',queuePosition)
+ window.addEventListener('scroll',queuePosition,{passive:true})
+ placeCoach();queuePosition()
+ d.querySelector('.primary').focus({preventScroll:true})
 }
 function finishTour(){
+ stopTracking()
  const d=$('modal')
- d.classList.remove('tour');d.oncancel=null;d.removeAttribute('aria-label');closeBox()
+ d.classList.remove('tour');d.oncancel=null
+ d.removeAttribute('aria-labelledby');d.removeAttribute('aria-describedby')
+ closeBox();d.replaceChildren()
  ;({page,tab,slide,idx}=returnTo)
  render()
+ window.scrollTo(returnTo.x,returnTo.y)
 }

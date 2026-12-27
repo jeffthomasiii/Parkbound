@@ -5,7 +5,20 @@ assert.equal(routes.length,12)
 assert.equal(routes.flatMap(r=>r.stops).length,40)
 assert.equal(catalog.length,64)
 assert.equal(Object.keys(parkGuide).length,64)
-assert.equal(tourStops.length,5)
+assert.equal(tourStops.length,7)
+for(const [w,h] of [[320,568],[390,844],[768,1024],[1440,900],[720,360]]){
+ for(const y of [10,h/2-22,h-60]){
+ const b={left:w-140,right:w-12,top:y,bottom:y+48}
+ const cw=Math.min(w-24,354),p=coachPosition(w,h,b,cw,220)
+ assert.ok(p.left>=0&&p.top>=0&&p.left+cw<=w&&p.top+p.height<=h)
+ assert.ok(p.left+cw<=b.left||p.left>=b.right||p.top+p.height<=b.top||p.top>=b.bottom)
+ }
+}
+assert.ok(explore().includes("routesLink"))
+assert.ok(plan().includes("parkDays"))
+tab=1
+assert.ok(tripsPage().includes("outlineLink"))
+tab=0
 for(const [i,n] of catalog.entries()){
  const g=parkGuide[n],html=guideCard(i)
  assert.ok(g.tip&&g.region&&g.time&&/^[a-z]{4}$/.test(g.code),n)

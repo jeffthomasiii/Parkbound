@@ -23,3 +23,7 @@ Fuel prices are a snapshot of [AAA state averages](https://gasprices.aaa.com/sta
 Open More → Passport and tap a patch, or use Find a park to filter by name, state and visit status. Each guide includes a suggested duration for the park alone, a planning tip, official NPS homepage and planning links, a visit record and a personal note. Notes follow the park across itinerary outlines and are included in local backups. Route previews indicate the length of the whole trip. Parkbound is independent of the National Park Service.
 
 Terms are presented once per browser per terms version, including after upgrading from a release without terms. Acceptance is separate from travel data and is never imported from a backup. Declining pauses the app and still allows export. More → Settings → About Parkbound provides the terms, tour replay and official NPS app link. Update termsVersion in guide.js when terms change and refresh the cache version in sw.js.
+
+## Guided tour in 1.5
+
+More → Settings → About Parkbound → Replay tour highlights seven controls in sequence. Use Next and Back to move between steps. Finish, Skip tour and Escape restore the previous screen. The spotlight is a preview so it cannot change trip or passport records. Existing users can replay the tour without accepting the same terms again.
