@@ -17,3 +17,9 @@ Plan → Route & parks lets you choose half-day or full-day visits, skip stops, 
 Budget → Fuel uses rough, editable state mileage sequences for drives from the Inland Empire or the listed regional gateways. Review the route after changing origin or removing parks. Include all miles in order, including the return drive. The Google Maps link sends the selected route and origin to Google when opened.
 
 Fuel prices are a snapshot of [AAA state averages](https://gasprices.aaa.com/state-gas-price-averages/) from December 26, 2026. The median is across 50 state averages. Premium is the default. Enter current prices for each state as needed. Fuel range is MPG × tank gallons × usable fraction, rounded down to whole miles. Starting with a full tank, each interval is priced at its starting state, with an optional override at mile zero. The estimate counts only gallons consumed. Refill targets are approximate mileage markers. Check actual station availability separately.
+
+## Park pages and onboarding in 1.4
+
+Open More → Passport and tap a patch, or use Find a park to filter by name, state and visit status. Each guide includes a suggested duration for the park alone, a planning tip, official NPS homepage and planning links, a visit record and a personal note. Notes follow the park across itinerary outlines and are included in local backups. Route previews indicate the length of the whole trip. Parkbound is independent of the National Park Service.
+
+Terms are presented once per browser per terms version, including after upgrading from a release without terms. Acceptance is separate from travel data and is never imported from a backup. Declining pauses the app and still allows export. More → Settings → About Parkbound provides the terms, tour replay and official NPS app link. Update termsVersion in guide.js when terms change and refresh the cache version in sw.js.

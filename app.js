@@ -280,7 +280,7 @@ function outline(){
  const t=trip
  modal('Your itinerary','<small>'+esc(start(t))+' · '+t.days+' days · '+money(total(t))+' estimated</small>'+
  (t.before?'<p>'+dayText(t,1,t.before)+' · Travel / rest</p>':'')+
- selected().map((s,i)=>'<p><b>'+span(i)+' · '+s.name+'</b><small>'+s.tip+'</small></p>').join('')+
+ selected().map((s,i)=>'<p><b>'+span(i)+' · '+s.name+'</b><small>'+s.tip+'</small>'+(noteFor(s.name)?'<small class="memo">My note · '+esc(noteFor(s.name))+'</small>':'')+'</p>').join('')+
  (t.after?'<p>'+dayText(t,t.days-t.after+1,t.days)+' · Travel / rest</p>':'')+
  (t.notes?'<p>'+esc(t.notes)+'</p>':'')+primary('Edit days & parks','schedule()'))
 }
@@ -304,7 +304,11 @@ const primary=(s,f)=>B(s,f,'primary'),link=(s,f)=>B(s,f,'link'),pic=i=>'<img alt
 const title=(s,b='')=>'<div class="row"><h2>'+s+'</h2>'+b+'</div>',group=s=>'<div class="stack grow">'+s+'</div>',tabs=arr=>'<div class="tabs">'+arr.map((n,i)=>B(n,'switchTab('+i+')',tab===i?'active':'')).join('')+'</div>'
 const line=(i,a,b,fn)=>B((typeof i==='number'?icon(i):i)+'<div>'+esc(a)+'<small>'+esc(b)+'</small></div>'+icon(6),fn,'line')
 const count=()=>Object.keys(db.visits).length
-function modal(name,html){$('modal').innerHTML=title(name,B('✕',"closeBox()"))+html;if(!$('modal').open)$('modal').showModal()}
+function modal(name,html){
+ const d=$('modal')
+ d.setAttribute('aria-label',name)
+ d.scrollTop=0
+ $('modal').innerHTML=title(name,B('✕',"closeBox()").replace('<button','<button aria-label="Close"'))+html;if(!d.open)d.showModal();d.querySelector('button').focus({preventScroll:true})}
 function closeBox(){$('modal').close()}
 function go(n,t=0){closeBox();page=n;tab=t;slide=0;render()}
 function switchTab(i){tab=i;slide=0;render()}
@@ -327,7 +331,7 @@ return title('My Trips',tab?link('Edit trip','go(2)'):link('New trip +','newTrip
 function newTrip(){choose(trip.r,2,true)}
 function parkInfo(i){idx=i;render();let r=routes[trip.r],s=selected()[i],origin=i?selected()[i-1].to:start(trip)
 let dir='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(s.to)+(origin?'&origin='+encodeURIComponent(origin):'')
-modal(s.name,'<b>'+span(i)+' · '+s.to+'</b><p>'+s.tip+'</p><small>Guide estimate · '+s.time+'. Based on the original itinerary, not live directions.</small><div class="actions"><a href="'+dir+'" target="_blank" rel="noopener">Directions ↗</a><a target="_blank" rel="noopener" href="https://www.nps.gov/'+s.code+'/">Park alerts ↗</a></div>'+B(db.visits[s.name]?'View passport entry':'Log visit','visit('+catalog.indexOf(s.name)+')','full secondary'))}
+modal(s.name,'<b>'+span(i)+' · '+s.to+'</b><p>'+s.tip+'</p><small>Guide estimate · '+s.time+'. Based on the original itinerary, not live directions.</small><div class="actions"><a href="'+dir+'" target="_blank" rel="noopener">Directions ↗</a><a target="_blank" rel="noopener" href="https://www.nps.gov/'+s.code+'/index.htm">NPS website ↗</a></div>'+B('Park guide & passport','profile('+catalog.indexOf(s.name)+')','full secondary'))}
 let atlas,observer
 function disposeMap(){
   observer?.disconnect()
@@ -424,18 +428,16 @@ function artwork(n){
 }
 function passport(){
  const controls=title('More',link('Find a park','searchPark()'))+tabs(['Passport','Settings'])
- if(tab)return controls+group(line(7,'Starting point',db.home||'Set your home city','edit(0)')+line(10,'Travel party',trip.vehicle,'edit(1)')+line(4,'Appearance',db.theme==='sage'?'Sage · Switch to light':'Light · Switch to Sage','theme()')+line(3,'Local data','Export or restore a backup','backup()')+line(1,'About Parkbound','Version 1.3 · Offline access','about()'))
- return controls+'<div>'+titleCost('Park passport',count()+' of 64')+'<progress max="64" value="'+count()+'"></progress></div><div class="tiles grow">'+collection.slice(slide,slide+6).map(n=>B(artwork(n)+'<span>'+n+(db.visits[n]?' ✓':'')+'</span>','visit('+catalog.indexOf(n)+')',db.visits[n]?'earned':'locked')).join('')+'</div><small class="optional">Tap a patch to record a visit and unlock its colors.</small>'+pager(64,6)
+ if(tab)return controls+group(line(7,'Starting point',db.home||'Set your home city','edit(0)')+line(10,'Travel party',trip.vehicle,'edit(1)')+line(4,'Appearance',db.theme==='sage'?'Sage · Switch to light':'Light · Switch to Sage','theme()')+line(3,'Local data','Export or restore a backup','backup()')+line(1,'About Parkbound','Tour · Terms · Offline access','about()'))
+ return controls+'<div>'+titleCost('Park passport',count()+' of 64')+'<progress max="64" value="'+count()+'"></progress></div><div class="tiles grow">'+collection.slice(slide,slide+6).map(n=>B(artwork(n)+'<span>'+n+(db.visits[n]?' ✓':'')+'</span>','profile('+catalog.indexOf(n)+')',db.visits[n]?'earned':'locked')).join('')+'</div><small class="optional">Tap a patch for park details, notes and visits.</small>'+pager(64,6)
 }
 function sidePanel(){
  const t=trip,r={...routes[t.r],stops:selected()}
  if(page===4)return '<aside class="summary"><div class="scene">'+pic(t.r)+'<span class="eyebrow">Park passport</span><h2>'+count()+' of 64 visited</h2></div>'+title('Travel preferences')+'<p>'+esc(db.home||'Choose a starting city')+'<br>'+esc(t.vehicle)+'</p>'+B('Plan a trip','go(2)','secondary')+'</aside>'
  return '<aside class="summary"><div class="scene">'+pic(t.r)+'<span class="eyebrow">'+r.month+' · '+r.stops.length+' parks</span><h2>'+r.name+'</h2></div>'+title('Estimated cost',money(total(t)))+Object.entries(costs(t)).map(([n,v])=>'<div class="breakdown">'+titleCost(n,money(v))+'<progress value="'+v+'" max="'+Math.max(total(t),1)+'"></progress></div>').join('')+link('Review route →','go(1)')+'</aside>'
 }
-function searchPark(){modal('All 64 parks','<select aria-label="Park" id="park">'+catalog.map((p,i)=>'<option value="'+i+'">'+p+(db.visits[p]?' ✓':'')+'</option>').join('')+'</select><div class="actions">'+primary('Visit record',"visit(+$('park').value)")+'</div>')}
 function theme(){db.theme=db.theme==='sage'?'light':'sage';persist();render()}
-function about(){modal('Parkbound','<p>A pocket guide to 12 seasonal trips and 64 parks. Trip dates, costs and driving times are estimates. Check current road, pet and trailer restrictions with each park.</p><p>Use the browser menu to install or add to your home screen. On iPhone, use Share → Add to Home Screen.</p><p>'+('serviceWorker' in navigator&&navigator.serviceWorker.controller?'Offline app active.':'Open online and reload once for offline access.')+' Map tiles and external links need a connection. Data stays in this browser. Scenic images are illustrations.</p>')}
-function backup(){modal('Local data','<p>Backups include your starting city, notes, saved trips and visits. Restoring replaces your current records.</p>'+B('Export backup','exportData()','primary full')+'<p><label>Restore from backup<input type="file" accept=".json" onchange="restore(this.files[0])"></label></p>')}
+function backup(){modal('Local data','<p>Backups include your starting city, park notes, saved trips and visits. Restoring replaces your current records.</p>'+B('Export backup','exportData()','primary full')+'<p><label>Restore from backup<input type="file" accept=".json" onchange="restore(this.files[0])"></label></p>')}
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='Parkbound-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 async function restore(f){if(!f)return;try{let b=JSON.parse(await f.text()),valid=t=>t&&Number.isInteger(t.r)&&routes[t.r]&&Object.keys({r:0,id:"",date:"",days:0,adults:0,dogs:0,vehicle:"",limit:0,mpg:0,rate:0,food:0,extra:0,notes:""}).every(k=>typeof t[k]===typeof defaults(0)[k]&&(typeof t[k]!=='number'||Number.isFinite(t[k])&&t[k]>=0&&t[k]<=1000000))&&t.mpg>=1&&t.days>=1&&(!t.stay?Number.isFinite(t.gas)&&Number.isFinite(t.miles)&&t.miles>=0&&t.miles<=30000:(
  Array.isArray(t.stay)&&t.stay.length===routes[t.r].stops.length&&t.stay.some(Boolean)&&t.stay.every(n=>Number.isFinite(n)&&n>=0&&n<=90)&&
@@ -454,5 +456,6 @@ if(page===1)initMap()
 document.querySelector('.find').setAttribute('aria-label','Find park in passport');document.querySelector('.theme').setAttribute('aria-label','Change theme')
 }
 render()
+if(!accepted())terms()
 if('serviceWorker' in navigator){let controlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(controlled&&!$('modal').open)location.reload()})}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify('Offline storage unavailable'))

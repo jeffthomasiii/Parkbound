@@ -1,9 +1,23 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
-vm.runInNewContext(read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
+vm.runInNewContext(read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
 assert.equal(routes.flatMap(r=>r.stops).length,40)
 assert.equal(catalog.length,64)
+assert.equal(Object.keys(parkGuide).length,64)
+assert.equal(tourStops.length,5)
+for(const [i,n] of catalog.entries()){
+ const g=parkGuide[n],html=guideCard(i)
+ assert.ok(g.tip&&g.region&&g.time&&/^[a-z]{4}$/.test(g.code),n)
+ assert.ok(html.includes('https://www.nps.gov/'+g.code+'/index.htm'))
+ assert.ok(html.includes('https://www.nps.gov/'+g.code+'/planyourvisit/index.htm'))
+ assert.ok(!html.includes('undefined'))
+ for(const r of routes)for(const stop of r.stops)if(stop.name===n)assert.equal(g.code,stop.code)
+}
+db.parkNotes={Zion:"<script>"}
+assert.ok(guideCard(catalog.indexOf("Zion")).includes("&lt;script&gt;"))
+db.parkNotes={}
+
 assert.equal(new Set(collection.map(artwork)).size,64)
 assert.equal(collection[6],"Acadia")
 assert.equal(collection[63],"Yosemite")
