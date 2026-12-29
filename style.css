@@ -245,3 +245,21 @@ dialog small a{padding:0;min-height:28px}
  #root>nav{position:relative;z-index:2;min-width:0}
  #root>main{min-width:0;min-height:0}
 }
+
+/* Park conditions */
+.outlook label{font-size:14px;color:var(--sub)}
+.outlook input{min-width:0;max-width:100%;appearance:none;color:var(--ink)}
+.outlook>a.secondary{font-weight:700;text-decoration:none;text-align:center}
+.outlook section>a,#feeTable a{font-size:14px;min-height:36px;padding-inline:0}
+.outlook section p{margin:8px 0 0}
+.outlook .link{padding-inline:0;text-align:left}
+.outlook .duration{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:12px;background:var(--soft);padding:4px;margin:10px 0}
+.duration button{font-size:13px;padding:3px}
+.duration .active{color:var(--on);background:var(--accent)}
+#forecastPanel hr{margin:12px 0;border:0;border-top:1px solid var(--line)}
+#forecastPanel small{margin-bottom:6px}
+#feeTable .row{gap:6px;flex-wrap:wrap;font-size:15px}
+#feeTable .receipt{padding:7px 0 0}
+#feeTable .receipt .row{margin-bottom:0}
+#feeTable{gap:7px}
+

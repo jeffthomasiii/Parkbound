@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
-vm.runInNewContext(read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
+vm.runInNewContext(read('conditions.js')+';'+read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
 const seasonal=defaults(3)
 const copy=makePlan(seasonal,["Zion","Bryce Canyon"],"Copy",true)
@@ -209,9 +209,46 @@ assert.ok(trip.prep.checks.x0)
 assert.equal(items(defaults(3)).length,0)
 assert.ok(explore().includes("Why this trip?"))
 
+for(const name of catalog){
+ const point=parkStop(name),meta=fieldData[point.code]
+ assert.ok(meta&&climateNotes[meta.climate].length===4&&Number.isFinite(+meta.fee),name)
+ assert.ok(visitIdeas(name,.5)&&visitIdeas(name,2).includes('Another day'),name)
+ for(const date of ['2027-01-10','2027-06-21']){
+  assert.ok(daylight(point.coords,date,meta.zone).every(v=>!v.includes('Invalid')),name)
+ }
+}
+assert.match(daylight([37.2,-112.99],"2027-06-21","America/Denver")[0],/^6:\\d\\d AM/)
+assert.equal(daylight([69,-154],"2027-06-21","America/Anchorage")[0],"Midnight sun")
+assert.equal(daylight([69,-154],"2027-12-21","America/Anchorage")[0],"No sunrise")
+assert.equal(bookingCheck('yose','2027-06-14'),'2026-12-15')
+assert.equal(bookingCheck('yose','2027-06-15'),'2027-01-15')
+assert.equal(bookingCheck('jotr','2028-08-31'),'2028-02-29')
+assert.equal(bookingCheck('hale','2027-03-01'),'2026-12-31')
+const ut=defaults(3),oldTotal=total(ut)
+assert.equal(feeSummary(ut).separate,150)
+assert.equal(feeSummary(ut).saving,70)
+ut.entry={count:2,nonresident:0,mode:'annual'}
+assert.equal(total(ut)-oldTotal,80)
+ut.entry.mode='owned'
+assert.equal(total(ut),oldTotal)
+ut.entry.mode='single'
+ut.stay[0]=0
+assert.equal(entryCost(ut),115)
+ut.date="2027-12-31";ut.before=1
+assert.equal(arrival(ut,0),'2028-01-01')
+assert.equal(feeSummary(defaults(4)).separate,70)
+assert.equal(feeSummary(defaults(3),{count:2,nonresident:2}).separate,550)
+assert.equal(feeSummary(defaults(3),{count:2,nonresident:2}).annual,250)
+assert.equal(entryRate('glac','2027-02-01',1),25)
+assert.equal(entryRate('romo','',1),30)
+assert.equal(entryRate('romo','',2),35)
+assert.ok(weatherHTML(null,null,'2027-04-01','America/Denver').includes('Alerts unavailable'))
+const mockWeather=weatherHTML([{startTime:'2027-04-01T15:00:00',name:'Thursday',shortForecast:'Clear',temperature:61,temperatureUnit:'F'}],[{properties:{event:'<Test>'}}],'2027-04-01','America/Denver')
+assert.ok(mockWeather.includes('61°F')&&mockWeather.includes('&lt;Test&gt;'))
+
 `,{assert,fs,structuredClone})
 vm.runInNewContext(read('sw.js')+';for(let f of files)assert.ok(fs.existsSync(f),f)',{fs,assert,Request:function(f){return new String(f)},self:{addEventListener(){}}})
-console.log('Recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
+console.log('Daylight, pass comparisons, weather, booking dates, recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
 
 // Replay standalone startup, stale layout viewport and Android bar transitions.
 {

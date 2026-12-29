@@ -63,3 +63,14 @@ Companion animal examples link to the National Park Service pet guidance for [Zi
 
 Print & share previews names, dates, trip costs, route details and active bookings. Keep sensitive information in private fields. The itinerary omits private notes, rig details, packing tasks and confirmation numbers. Sharing uses the device share sheet with clipboard and text file fallbacks. Local data backups include all private fields in plain text.
 
+
+## Travel intelligence and park conditions in 1.9
+
+Open **Plan → Route & parks → Park conditions** or **My Trips → Itinerary → Trip readiness → Park conditions**. Choose a stop, or open a park from the passport or map. Preview a date and compare half-day, full-day and longer visits without editing your itinerary.
+
+- **Conditions and closures** open the park’s official NPS page. Check road access, trail restrictions and operating hours there before leaving. Parkbound does not monitor closures in the background.
+- **Weather** uses the [National Weather Service API](https://www.weather.gov/documentation/services-web-api) on request. It sends the park pin, with no need for your GPS position. Current alerts apply to that point. A date outside forecast coverage shows the next available periods separately. Weather requests and external pages require a connection.
+- **Offline planning** includes regional seasonal guidance, outing ideas and estimated sunrise and sunset at the park pin in local time. Terrain, elevation and travel within a park can change what you experience.
+- **Booking reminders** prefill an editable reservation for an included park. Check the linked provider for actual availability. Specific guidance covers selected campgrounds at Zion, Arches, Grand Canyon, Joshua Tree and Yosemite, plus Haleakalā sunrise. Elsewhere, 90 days is a suggested planning checkpoint. Saving a record neither reserves space nor schedules a push notification.
+- **Compare entrance passes** uses a 2026 snapshot of [NPS fees and passes](https://www.nps.gov/planyourvisit/passes.htm) and the individual park fee pages linked in the comparison. Review party size, residency, eligibility and future rates. The estimate assumes one private vehicle and one standard admission per stop, with daily Isle Royale fees and shared Sequoia and Kings Canyon entry within seven days. Undated trips use peak rates. Other costs such as camping, tours, parking and ferries remain separate.
+- **Apply to budget** adds your choice to existing manual fees. Remove duplicates from Flights, fees & other. Choose No automatic entry fees to return to manual budgeting. Save or update the trip to retain changes.

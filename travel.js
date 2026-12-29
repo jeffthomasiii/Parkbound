@@ -91,6 +91,7 @@ function taskCount(){const list=tasks();return list.filter(x=>trip.prep?.checks[
 function readiness(){
  const b=stayBill(trip),pending=items().filter(x=>included(x)&&x.status!=='Confirmed').length
  modal('Trip readiness','<div class="kit"><b>'+tripLabel(trip)+'</b><div class="stack">'+
+ line(8,'Park conditions','Alerts, fees, daylight & activities','conditionsHub()')+
  line(3,'Campgrounds & lodging',b.nights+' of '+nightsText(trip.days-1)+' · '+money(b.cost),'records(true)')+
  line(2,'Reservations & permits',pending+(pending===1?' booking needs attention':' bookings need attention'),'records(false)')+
  line(9,'RV & pet planning',trip.vehicle+' · '+trip.dogs+' dogs','accessGuide()')+
@@ -111,8 +112,8 @@ function records(stay){
  (rows.length?'<div class="stack">'+rows.map(({x,i})=>line(stay?3:2,x.name||x.kind,recordLabel(x),'editRecord('+stay+','+i+')')).join('')+'</div>':'')+
  B('Park planning links','accessGuide()','link')+backReady()+'</div>')
 }
-function editRecord(stay,i=-1){
- const x=items()[i]||{},parks=[...new Set([...selected().map(s=>s.name),x.park].filter(Boolean))]
+function editRecord(stay,i=-1,prefill={}){
+ const x=items()[i]||prefill,parks=[...new Set([...selected().map(s=>s.name),x.park].filter(Boolean))]
  const f=editor((i<0?'Add ':'Edit ')+(stay?'stay':'reservation'),
  pick('kind','Type',choices(stay?lodgingTypes:reservationTypes),x.kind)+
  inputField('name',stay?'Property or site':'Booking name',x.name)+
@@ -158,6 +159,7 @@ function removeTask(i){
 function itineraryText(){
  const t=trip,d=t.custom.auto?drivePlan(t):null
  const lines=['PARKBOUND',routeFor(t).name,(t.date?fmt(t.date):'Flexible departure')+' · '+t.days+' days · '+t.adults+' travelers · '+t.dogs+' dogs',t.vehicle]
+ if(t.entry&&t.entry.mode!=='manual')lines.push('Entrance allowance · '+money(entryCost(t)))
  if(d)lines.push('Estimated driving · '+driveSummary(d))
  if(!needsMiles(t))lines.push('Estimated fuel · '+money(fuel(t).cost)+' · '+grades[t.grade]+' · '+t.mpg+' MPG')
  lines.push('Trip estimate · '+estimate(t),'')
