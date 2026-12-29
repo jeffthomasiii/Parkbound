@@ -112,7 +112,7 @@ function showMatches(filter){
  $('matches').scrollTop=0
 }
 function about(){
- modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.5</b><small>Independent trip planner</small></div></div>'+
+ modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.6</b><small>Independent trip planner</small></div></div>'+
  '<p>Use Parkbound to group parks into trips, compare travel days and costs, and remember where you’ve been. Parkbound is independent of the National Park Service.</p>'+
  '<p>Use the '+officialApp+' and park websites for current alerts, maps, permits and visitor guidance. Download park content there before leaving coverage.</p>'+
  '<div class="stack">'+line(1,'Replay tour','Seven guided steps','startTour()')+line(3,'Terms of use','Planning, privacy and external links','terms(false)')+'</div>'+
@@ -144,7 +144,7 @@ function acceptTerms(){
 const tourStops=[
  [0,0,'.explore .routesLink','Pick a season','Open <b>All 12 routes</b> to compare months, parks and trip lengths.'],
  [1,0,'.parkPin.chosen','Follow the numbered pins','Select a badge to see the stop. Numbers show visit order.'],
- [2,0,'.planner .parkDays','Choose your stops','Open <b>Route & parks</b> to set days at each park or skip places you’ve visited.'],
+ [2,0,'.planner .parkDays','Choose your stops','Open <b>Route & parks</b> to add or move parks, set days or skip past visits.'],
  [2,0,'.planner .tabs button:last-child','Estimate your costs','Open <b>Budget</b> to adjust fuel, lodging, food and fees.'],
  [2,0,'.planner .actions .primary','Keep your plan','Save or update your trip before switching routes.'],
  [3,1,'.journey .outlineLink','See your schedule','Open <b>Outline</b> to review each day and your park notes together.'],

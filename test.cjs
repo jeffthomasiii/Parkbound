@@ -1,7 +1,45 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
-vm.runInNewContext(read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
+vm.runInNewContext(read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
+const seasonal=defaults(3)
+for(const name of catalog){
+ const stop=parkStop(name)
+ assert.ok(stop.coords.length===2&&stop.coords.every(Number.isFinite),name)
+ const t=makePlan(seasonal,[name],"Solo",false)
+ assert.ok(validRoute(t)&&needsMiles(t)&&selected(t).length===1)
+ assert.ok(t.days>=1)
+}
+db.visits.Zion="visited"
+assert.equal(matchesFor("Utah",true).length,4)
+assert.equal(matchesFor("Alaska",false).length,8)
+assert.equal(matchesFor("Hawaii",false).length,2)
+db.visits={}
+trip=makePlan(seasonal,["Acadia","Zion","Big Bend"],"A & B <test>",false)
+trip.stay=[.5,1,4]
+trip.id="test"
+trip.segments=[{state:"ME",miles:50}]
+const edited=makePlan(trip,["Big Bend","Acadia","Pinnacles"],"Changed",true)
+assert.equal(edited.id,"test")
+assert.equal(edited.stay.join(","),"4,0.5,1")
+assert.equal(edited.days,6)
+assert.ok(needsMiles(edited))
+assert.equal(trip.segments[0].miles,50)
+assert.ok(!validRoute({...trip,parks:["Zion","Zion"]}))
+assert.ok(!validRoute({...trip,parks:["missing"]}))
+assert.ok(validRoute(JSON.parse(JSON.stringify(trip))))
+assert.ok(tripLabel(trip).includes("&lt;test&gt;"))
+db.saved=[trip]
+for(tab of [0,1])for(let fn of [plan,tripsPage,sidePanel,mapPage,explore,passport]){
+ const h=fn()
+ assert.ok(!/undefined|NaN|<test>/.test(h),fn.name)
+ for(const [,handler] of h.matchAll(/onclick="([^"]*)"/g))new Function(handler)
+}
+trip=makePlan(seasonal,catalog,"All parks",false)
+slide=60
+assert.ok(itinerary().includes('Zion'))
+db.saved=[];tab=0;slide=0;trip=seasonal
+
 assert.equal(routes.flatMap(r=>r.stops).length,40)
 assert.equal(catalog.length,64)
 assert.equal(Object.keys(parkGuide).length,64)
@@ -77,6 +115,6 @@ for(let i=0;i<12;i++){
  for(let [,handler] of html.matchAll(/onclick="([^"]*)"/g))new Function(handler)
  }
 }
-`,{assert,fs})
+`,{assert,fs,structuredClone})
 vm.runInNewContext(read('sw.js')+';for(let f of files)assert.ok(fs.existsSync(f),f)',{fs,assert,Request:function(f){return new String(f)},self:{addEventListener(){}}})
-console.log('12 trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
+console.log('Custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')

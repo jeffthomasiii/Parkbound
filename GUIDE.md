@@ -27,3 +27,11 @@ Terms are presented once per browser per terms version, including after upgradin
 ## Guided tour in 1.5
 
 More → Settings → About Parkbound → Replay tour highlights seven controls in sequence. Use Next and Back to move between steps. Finish, Skip tour and Escape restore the previous screen. The spotlight is a preview so it cannot change trip or passport records. Existing users can replay the tour without accepting the same terms again.
+
+## Custom trips in 1.6
+
+Open Plan or My Trips and choose New trip +. Build your own lets you search the full passport by park or state. Explore unvisited parks starts with visited parks filtered out. To adapt a seasonal route, open that route and choose Customize a copy from New trip +.
+
+Use Review order to move or remove stops, then Create plan. Adjust the time at each park under Route & parks and save your trip. Reopen it in My Trips to view the itinerary or map.
+
+You choose the order. Enter the total driving distance under Budget → Fuel for custom trips. Until then the estimate excludes fuel. Check mileage again after changing the route. Additional map points are approximate park locations from the [national park list](https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States). Check official park directions for entrances, ferries and flights.

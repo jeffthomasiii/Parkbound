@@ -135,3 +135,39 @@ dialog small a{padding:0;min-height:28px}
 #coach .actions button{min-height:40px}
 }
 @media(orientation:landscape) and (max-height:490px){#coach{width:min(305px,47vw)}}
+
+/* Trip builder */
+.builder{display:flex;flex-direction:column;gap:10px;height:min(680px,calc(92dvh - 100px));min-height:300px}
+.builder>*{flex:none}
+.builder #buildList{flex:1 1 0;min-height:80px;overflow:auto;overscroll-behavior:contain;border-radius:12px;background:var(--card)}
+.builder button:disabled{opacity:.43;cursor:default}
+.builder .row{margin:0}
+#finder .row{gap:4px}
+#finder button{font-size:13px;min-height:40px}
+#finder button[aria-pressed=true]{color:var(--accent);text-decoration:underline;text-underline-offset:5px}
+.pick,.ordered{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;min-height:64px;text-align:left;border-bottom:1px solid var(--line);border-radius:0}
+.pick[aria-pressed=true]{background:var(--soft)}
+.pick[aria-pressed=false] .num{background:transparent;color:var(--mint);border:1px solid var(--line);font-size:18px}
+.pick .patch,.pick .embroidered,.tripBadge>*{width:44px;height:44px;flex:none}
+.buildName{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650;font-size:15px;line-height:1.25}
+.buildName small{font-size:12px;margin-top:3px}
+.ordered{gap:4px;padding:6px 4px 6px 10px}
+.ordered button{width:41px;min-height:44px;padding:0;background:var(--soft);font-size:20px}
+.ordered>b{color:var(--accent);font-size:13px}
+.buildEnd button{min-width:52%}
+.tripHeading{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.scene .tripBadge>*{position:static;width:80px;height:80px;border-radius:16px;z-index:0}
+.scene .tripBadge{margin-bottom:8px}
+.summary h2,.scene,.line{overflow-wrap:anywhere}
+.stopList{min-height:0;overflow-y:auto}
+@media(max-width:380px),(max-height:670px){
+.builder{gap:6px;height:calc(92dvh - 92px)}
+#finder button{font-size:12px}
+.ordered button{width:36px}
+.buildName{font-size:14px}
+}
+@media(max-width:849px) and (max-height:740px){
+.journey .stack.grow{min-height:0;overflow-y:auto}
+.journey .stack .line{flex-shrink:0;flex-basis:46px}
+}
+.builder [hidden]{display:none!important}
