@@ -48,3 +48,18 @@ Budget → Fuel → Top-off plan shows cumulative mileage targets. When a gatewa
 
 Manual mileage overrides automatic totals. To resume automatic estimates, open Driving plan and choose Replace manual mileage. Trips with no mileage display a subtotal excluding fuel.
 
+
+## Explore and trip readiness in 1.8
+
+Explore ranks the 12 seasonal routes locally. Season contributes 35%, unvisited park share 25%, distance to the first stop 20%, spending target 10% and travel mode 10%. Peak timing is 60–90 days ahead of a representative date for each season. Unknown factors receive half credit. Two additional picks favor later travel windows. Why this trip? explains the recommendation without changing the current draft.
+
+The distance estimate uses a supported home gateway. Budget comparisons use your latest edited spending target and current rates on a fresh seasonal plan. They omit trip-specific bookings and receive neutral credit when airfare or driving costs are unknown. Trailer and motorhome preferences favor itineraries without a boat transfer. Always confirm road and site restrictions.
+
+Open My Trips → Itinerary → Trip readiness or Plan → Route & parks → Trip readiness. Add lodging, record permits and deadlines, keep rig notes, review park links, and check packing tasks. Use Save trip or Update trip to record changes in My Trips. Deadlines appear inside the planner. Make bookings separately with the provider.
+
+Active stays replace the fallback nightly rate for the number of nights entered. Check for overlapping stays, additional rooms and changes in dates. Cancelled bookings and skipped parks are excluded from the estimate. Enter permit and other fees separately in Budget.
+
+Companion animal examples link to the National Park Service pet guidance for [Zion](https://www.nps.gov/zion/planyourvisit/pets.htm), [Bryce Canyon](https://www.nps.gov/brca/planyourvisit/pets.htm), [Capitol Reef](https://www.nps.gov/care/planyourvisit/pets.htm), [Arches](https://www.nps.gov/arch/planyourvisit/pets.htm), [Canyonlands](https://www.nps.gov/cany/planyourvisit/pets.htm), [Joshua Tree](https://www.nps.gov/jotr/planyourvisit/pets.htm), [Death Valley](https://www.nps.gov/deva/planyourvisit/pets.htm), [Channel Islands](https://www.nps.gov/chis/planyourvisit/pets.htm) and [Yellowstone](https://www.nps.gov/yell/planyourvisit/pets.htm). For other parks, use the linked park planning resources to check current policies.
+
+Print & share previews names, dates, trip costs, route details and active bookings. Keep sensitive information in private fields. The itinerary omits private notes, rig details, packing tasks and confirmation numbers. Sharing uses the device share sheet with clipboard and text file fallbacks. Local data backups include all private fields in plain text.
+

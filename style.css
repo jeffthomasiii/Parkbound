@@ -181,3 +181,59 @@ dialog small a{padding:0;min-height:28px}
 .driveTotals div{flex:1;background:var(--soft);border-radius:12px;padding:10px;min-width:92px}
 .driveTotals b{font-size:18px}
 
+
+/* Seasonal recommendations and trip readiness */
+.pickActions{display:flex;align-items:center;gap:14px;margin-top:12px}
+.pickActions .primary{margin:0}
+.pickActions .why{color:white;text-decoration:underline;text-underline-offset:4px;font-size:14px;padding:0 3px;min-height:44px}
+.pickFacts{font-size:15px}
+.miniTag{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;font-weight:750}
+.explore .duo .scene small{color:#fff;font-size:13px}
+.explore .duo .scene .fresh{color:#f8dcba}
+.explore .duo .scene:after{background:linear-gradient(0deg,#03170fee,rgba(5,18,10,.43) 75%,#0001)}
+.explore .duo h3{line-height:1.05}
+.kit{display:grid;gap:14px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.kit section{padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.kit small{margin-top:4px}
+.kit .stack .line{height:auto;flex:auto;padding-block:12px}
+.kit .actions{margin:0}
+.kit progress{width:100%}
+.parkLinks{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;margin-top:10px}
+.checks>div,.checks label{display:flex;align-items:center;gap:10px}
+.checks>div{border-bottom:1px solid var(--line);min-height:48px}
+.checks label{flex:1;font-size:15px;cursor:pointer;padding:10px 0}
+.checks input{width:21px;height:21px;min-height:0;accent-color:var(--mint);flex:none}
+.checks input:checked+span{color:var(--sub);text-decoration:line-through}
+#travelSheet,#paperTrip{white-space:pre-wrap;font:15px/1.55 system-ui;overflow-wrap:anywhere}
+#travelSheet{margin:0;background:var(--card);padding:14px;border-radius:12px}
+#paperTrip{display:none}
+@media(max-width:849px){
+ .explore .duo .scene{padding:11px;gap:4px;min-height:142px}
+ .explore .duo h3{font-size:clamp(16px,4.7vw,21px)}
+ .explore>.scene h1{font-size:clamp(24px,7vw,33px);line-height:1.06}
+ .journey .stack.grow{min-height:0;overflow:auto}
+ .journey .stack.grow .line{flex:0 0 clamp(48px,7.2dvh,64px)}
+}
+@media(max-width:370px),(max-height:700px){
+ .pickActions{gap:8px;margin-top:5px}
+ .pickActions .primary{padding:6px 10px}
+ .pickFacts,.pickActions .why{font-size:13px}
+ .explore .duo .scene{min-height:112px;gap:2px}
+ .explore .duo .scene small{font-size:12px}
+ .miniTag{font-size:10px}
+ .explore .duo .fresh{display:none}
+ .explore .eyebrow{font-size:10px;letter-spacing:1px}
+}
+@media print{
+ @page{margin:16mm}
+ html,body{height:auto!important;overflow:visible!important;background:white!important;color:black!important;display:block!important}
+ body>*:not(#paperTrip),dialog::backdrop{display:none!important}
+ #paperTrip{display:block;font:11pt/1.6 system-ui;white-space:pre-wrap}
+ #paperTrip::first-line{font:bold 22pt Georgia;color:#35483e}
+}
+
+@media print{
+ #paperTrip h1{font:700 24pt Georgia;color:#35483e;margin:0 0 12pt}
+ #paperTrip section{padding:8pt 0;border-top:1px solid #b5c4bc;break-inside:avoid}
+ #paperTrip section b{font-size:12pt;color:#35483e}
+}

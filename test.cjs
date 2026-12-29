@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
-vm.runInNewContext(read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
+vm.runInNewContext(read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
 const seasonal=defaults(3)
 const copy=makePlan(seasonal,["Zion","Bryce Canyon"],"Copy",true)
@@ -168,6 +168,47 @@ assert.ok(west.custom.review&&!west.custom.auto)
 assert.equal(upgrade(JSON.parse(JSON.stringify(west))).segments[0].miles,75)
 db.home=""
 
+db.visits={}
+db.home="Moreno Valley, CA"
+trip=defaults(3)
+const dec=new Date(2026,11,29),draftBefore=JSON.stringify(trip)
+assert.equal(picks(dec).map(x=>x.i).join(),"1,2,3")
+assert.equal(picks(dec)[0].year,2027)
+assert.equal(JSON.stringify(trip),draftBefore)
+db.visits.Zion="visited"
+assert.equal(rankTrips(dec).find(x=>x.i===3).fresh,4)
+for(const s of routes[1].stops)db.visits[s.name]="visited"
+assert.notEqual(picks(dec)[0].i,1)
+db.discoveryBudget=1800
+assert.ok(rankTrips(dec).some(x=>x.cost>0))
+for(let m=0;m<12;m++){
+ const a=picks(new Date(2027,m,23))
+ assert.equal(new Set(a.map(x=>x.i)).size,3)
+ assert.ok(a.every(x=>x.lead>=0&&Number.isFinite(x.score)))
+}
+trip.dogs=2
+const p=readyData()
+p.items.push({kind:"Campground",name:"Test campground",park:"Zion",date:"2027-04-02",due:"2027-03-01",nights:2,rate:42,ref:"SECRET",notes:"PRIVATE",status:"Confirmed"})
+p.items.push({kind:"Entry reservation",name:"Day entry",park:"",date:"",due:"",ref:"SECRET",notes:"PRIVATE",status:"Requested"})
+p.rig="PRIVATE"
+p.extra.push("PRIVATE")
+p.checks.x0=true
+assert.ok(validPrep(p)&&validPrep(undefined)&&!validPrep({...p,items:[{}]}))
+assert.equal(costs(trip).Overnights,84+(trip.days-3)*trip.rate)
+assert.ok(tasks().some(x=>x.label.includes("pet rules")))
+assert.ok(tasks().some(x=>x.label.includes("rig dimensions")))
+assert.ok(itineraryText().includes("Test campground")&&itineraryText().includes("Day entry"))
+assert.ok(!/PRIVATE|SECRET/.test(itineraryText()))
+p.items[0].status="Cancelled"
+assert.equal(stayBill(trip).nights,0)
+p.items[0].status="Confirmed"
+trip.stay[0]=0
+assert.ok(!itineraryText().includes("Test campground")&&stayBill(trip).nights===0)
+trip=upgrade(JSON.parse(JSON.stringify(trip)))
+assert.ok(trip.prep.checks.x0)
+assert.equal(items(defaults(3)).length,0)
+assert.ok(explore().includes("Why this trip?"))
+
 `,{assert,fs,structuredClone})
 vm.runInNewContext(read('sw.js')+';for(let f of files)assert.ok(fs.existsSync(f),f)',{fs,assert,Request:function(f){return new String(f)},self:{addEventListener(){}}})
-console.log('Driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
+console.log('Recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
