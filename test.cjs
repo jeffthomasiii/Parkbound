@@ -1,7 +1,42 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
-vm.runInNewContext(read('conditions.js')+';'+read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
+vm.runInNewContext(read('routing.js')+';'+read('conditions.js')+';'+read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
+assert.ok(validPoint(addressPoint({geometry:{coordinates:[-117.23,33.94]}})))
+assert.equal(catalog.filter(n=>validPoint(roadPins[access(parkStop(n))])).length,56)
+for(let i=0;i<12;i++){
+ const t=defaults(i),round=drivePlan(t)
+ t.oneWay=true;refreshDrive(t)
+ const d=drivePlan(t)
+ assert.equal(d.miles,round.miles-round.legs.at(-1).miles)
+ assert.equal(d.miles,milesOf(t.segments))
+ assert.equal(d.legs.length,selected(t).length)
+ assert.ok(d.miles>=drivePlan(t,suggestStops(t)).miles)
+}
+const rt=defaults(3)
+const regions=stateOutlines({transform:{scale:[1,1],translate:[-118,32]},arcs:[[[0,0],[2,0],[0,4],[-2,0],[0,-4]],[[2,0],[2,0],[0,4],[-2,0],[0,-4]]],objects:{states:{geometries:[{id:'06',type:'Polygon',arcs:[[0]]},{id:'04',type:'Polygon',arcs:[[-2]]}]}}})
+assert.equal(stateAt([33,-117],regions),'CA')
+assert.equal(stateAt([33,-115],regions),'AZ')
+const raw={geometry:{coordinates:[[-117,33],[-115,33]]},legs:Array.from({length:6},()=>({distance:16093.44,duration:1200}))}
+rt.road=routeResult(raw,rt,regions)
+refreshDrive(rt)
+assert.equal(rt.segments[0].miles,30)
+assert.equal(rt.segments[1].state,'AZ')
+assert.equal(drivePlan(rt).minutes,120)
+assert.equal(fuel(rt).miles,60)
+assert.ok(validRoadData(rt))
+assert.equal(activeRoad(upgrade(JSON.parse(JSON.stringify(rt)))).miles,60)
+assert.ok(!validRoadData({...rt,road:{...rt.road,path:[[99,0],[33,34]]}}))
+assert.ok(!checkedRoad({...rt,home:'New city'}))
+rt.stay[1]=0;refreshDrive(rt)
+assert.ok(!rt.road&&drivePlan(rt).miles!==60)
+rt.weekly=weeklyRates([{product:'EPMPU',duoarea:'R50',value:'4.25',period:'2027-01-04'},{product:'EPMPU',duoarea:'SCA',value:'4.55',period:'2027-01-04'}],2)
+assert.equal(basePrice(rt,'CA'),4.55)
+assert.equal(basePrice(rt,'NV'),4.25)
+rt.first=5.8
+assert.equal(fuel(rt).rows[0].price,5.8)
+assert.equal(roadPoint([[32,-117],[34,-117]],.5)[0],33)
+assert.ok(driveBreaks({hours:2},drivePlan(rt)).includes('overnight'))
 const seasonal=defaults(3)
 const copy=makePlan(seasonal,["Zion","Bryce Canyon"],"Copy",true)
 assert.ok(copy.custom.auto&&drivePlan(copy).miles>0)
@@ -248,7 +283,7 @@ assert.ok(mockWeather.includes('61°F')&&mockWeather.includes('&lt;Test&gt;'))
 
 `,{assert,fs,structuredClone})
 vm.runInNewContext(read('sw.js')+';for(let f of files)assert.ok(fs.existsSync(f),f)',{fs,assert,Request:function(f){return new String(f)},self:{addEventListener(){}}})
-console.log('Daylight, pass comparisons, weather, booking dates, recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
+console.log('Road routes, one-way miles, regional prices, daylight, pass comparisons, weather, booking dates, recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
 
 // Replay standalone startup, stale layout viewport and Android bar transitions.
 {

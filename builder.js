@@ -128,6 +128,7 @@ function makePlan(source,names,title,editing){
  if(!editing){
   for(const k of ['adults','dogs','vehicle','mpg','tank','grade','reserve','party','car'])if(source[k]!=null)base[k]=source[k]
   if(!source.custom.oldRate)base.prices={...source.prices}
+  if(source.weekly)base.weekly=structuredClone(source.weekly)
   base.after=0
  }
  const old=routeFor(source).stops.map(s=>s.name)

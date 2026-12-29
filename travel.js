@@ -14,7 +14,7 @@ function rankTrips(now=new Date()){
   const style=trip.party?trip.vehicle:''
   const fly=style==='Fly & drive'&&!!airports[i]
   candidate.fly=fly||(!style&&!db.home&&!!airports[i])
-  for(const k of ['mpg','tank','reserve','grade','adults','food','rate','extra','prices'])candidate[k]=trip[k]
+  for(const k of ['mpg','tank','reserve','grade','adults','food','rate','extra','prices','weekly'])candidate[k]=trip[k]
   refreshDrive(candidate)
   const drive=drivePlan(candidate)
   const distance=roadPath(home,access(r.stops[0]))?.miles
@@ -169,7 +169,7 @@ function itineraryText(){
   if(d)lines.push('Drive from '+d.legs[i].from+' · '+driveSummary(d.legs[i]))
   lines.push('https://www.nps.gov/'+parkGuide[s.name].code+'/','')
  })
- if(d)lines.push('Finish in '+d.legs.at(-1).to+' · '+driveSummary(d.legs.at(-1)))
+ if(d&&!t.oneWay)lines.push('Finish in '+d.legs.at(-1).to+' · '+driveSummary(d.legs.at(-1)))
  if(t.after)lines.push(dayText(t,t.days-t.after+1,t.days)+' · Travel / rest')
  const booked=items().filter(x=>included(x))
  if(booked.length)lines.push('','STAYS & BOOKINGS',...booked.map(x=>(x.name||x.kind)+' · '+recordLabel(x)))

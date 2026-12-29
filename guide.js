@@ -113,24 +113,24 @@ function showMatches(filter){
  $('matches').scrollTop=0
 }
 function about(){
- modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.9</b><small>Independent trip planner</small></div></div>'+
+ modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.10</b><small>Independent trip planner</small></div></div>'+
  '<p>Use Parkbound to group parks into trips, compare travel days and costs, and remember where you’ve been. Parkbound is independent of the National Park Service.</p>'+
  '<p>Use the '+officialApp+' and park websites for current alerts, maps, permits and visitor guidance. Download park content there before leaving coverage.</p>'+
  '<div class="stack">'+line(1,'Replay tour','Seven guided steps','startTour()')+line(3,'Terms of use','Planning, privacy and external links','terms(false)')+'</div>'+
  '<small>Install from your browser menu or use Share → Add to Home Screen on iPhone. '+('serviceWorker' in navigator&&navigator.serviceWorker.controller?'Offline app active.':'Open online and reload once for offline use.')+' Park pages and notes work offline once cached. Forecast requests send only the park point to NWS. Forecasts, map tiles and official sites need internet.</small></div>')
 }
-const termsKey='parkbound.terms',termsVersion='1.0'
+const termsKey='parkbound.terms',termsVersion='1.1'
 function accepted(){
  try{return localStorage.getItem(termsKey)===termsVersion}catch{return false}
 }
 function terms(required=true,paused=false){
  const d=$('modal')
  d.oncancel=required?e=>{e.preventDefault();terms(true,true)}:null
- d.innerHTML='<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><span class="eyebrow">Parkbound · v1.0 terms</span><h2>Terms of use</h2></div></div>'+
+ d.innerHTML='<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><span class="eyebrow">Parkbound · v1.1 terms</span><h2>Terms of use</h2></div></div>'+
  (paused?'<p>Parkbound is paused. You can close the app, export existing data or review the terms to continue.</p>'+primary('Review terms','terms()')+B('Export existing data','exportData()','secondary'):
  '<p><b>Independent planner.</b> Parkbound helps you organize trips and record visits. It is unaffiliated with the National Park Service. The passport is a personal record, not proof of entry or a park pass.</p>'+
  '<p><b>Check before traveling.</b> Routes, days, costs and fuel stops are estimates. Artwork is illustrative. Use official sources for current conditions, permits and access. Use dedicated navigation and verify fuel availability. Parkbound does not make reservations or provide emergency guidance.</p>'+
- '<p><b>Your information.</b> Trips, notes, visits and preferences stay in this browser. Clearing site data can erase them. Export backups in Settings. Map tiles request the area viewed from OpenStreetMap. Directions send route locations to Google Maps when opened. External sites have their own terms and privacy practices.</p>'+
+ '<p><b>Your information.</b> Trips, notes, visits and preferences stay in this browser. Clearing site data can erase them. Export backups in Settings. Map tiles request the area viewed from OpenStreetMap. Optional address searches use Photon, road lookups send coordinates to OSRM, and fuel searches send a route point to Overpass. Weather checks send a park location to the National Weather Service. Optional price checks send your key to EIA. Directions send route locations to Google Maps when opened. External sites have their own terms and privacy practices.</p>'+
  (required?'<small>By choosing “I agree,” you accept these terms for using Parkbound. This choice is stored in this browser.</small><div class="actions">'+B('Decline','terms(true,true)','secondary')+primary('I agree','acceptTerms()')+'</div>':B('Back to About','about()','secondary')))+'</div>'
  d.setAttribute('aria-label','Terms of use')
  if(!d.open)d.showModal()
@@ -138,13 +138,14 @@ function terms(required=true,paused=false){
  d.querySelector('button').focus({preventScroll:true})
 }
 function acceptTerms(){
- try{localStorage.setItem(termsKey,termsVersion)}catch{notify('Storage unavailable. Acceptance applies this session only.')}
+ let returning=false
+ try{returning=!!localStorage.getItem(termsKey);localStorage.setItem(termsKey,termsVersion)}catch{notify('Storage unavailable. Acceptance applies this session only.')}
  $('modal').oncancel=null
- startTour()
+ if(returning)closeBox();else startTour()
 }
 const tourStops=[
  [0,0,'.explore .routesLink','Pick a season','Use <b>All 12 routes</b> to compare seasons. Why this trip? explains the featured pick.'],
- [1,0,'.parkPin.chosen','Follow the numbered pins','Select a badge to see the stop. Numbers show visit order.'],
+ [1,0,'.parkPin.chosen','Follow the numbered pins','Select a badge to see the stop. Numbers show visit order. Tap Drive for a road route.'],
  [2,0,'.planner .parkDays','Choose your stops','Open <b>Route & parks</b> to check driving times, compare stop order or skip visited parks.'],
  [2,0,'.planner .tabs button:last-child','Estimate your costs','Open <b>Budget</b> to adjust fuel, lodging, food and fees.'],
  [2,0,'.planner .actions .primary','Keep your plan','Save or update your trip before switching routes.'],

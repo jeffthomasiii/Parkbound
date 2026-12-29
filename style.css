@@ -263,3 +263,4 @@ dialog small a{padding:0;min-height:28px}
 #feeTable .receipt .row{margin-bottom:0}
 #feeTable{gap:7px}
 
+.mapFrame .roadControl{left:auto;right:10px}.drive,.drive section,.drive button,#roadResults button{overflow-wrap:anywhere;min-width:0;white-space:normal}.drive summary{cursor:pointer;padding:8px 0}.drive section .secondary,#roadResults button{padding:10px;height:auto}

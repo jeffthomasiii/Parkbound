@@ -137,9 +137,14 @@ function roadPath(a,b){
  }
  return routeCache.get(a).get(b)||null
 }
-function drivePlan(t,stops=selected(t)){
+function drivePlan(t,stops){
+ if(!stops&&t.road){const d=checkedRoad(t);if(d)return d}
+ return offlineDrive(t,stops||selected(t))
+}
+function offlineDrive(t,stops=selected(t)){
  const [a,b]=endpoints(t)
  const keys=[a,...stops.map(access),b],labels=[gateways[a],...stops.map(s=>({chis:'Ventura ferry',drto:'Key West ferry'}[s.code]||s.name)),gateways[b]]
+ if(t.oneWay){keys.pop();labels.pop()}
  let miles=0,minutes=0,legs=[],segments=[],towns=[]
  for(let i=1;i<keys.length;i++){
   const leg=roadPath(keys[i-1],keys[i])
@@ -160,6 +165,7 @@ function drivePlan(t,stops=selected(t)){
  return {legs,segments,miles,minutes,towns}
 }
 function refreshDrive(t){
+ if(t.road&&!checkedRoad(t))delete t.road
  const plan=drivePlan(t)
  if(t.custom.miles){t.custom.review=true;t.custom.auto=false;return}
  const old=t.segments[0]?.state
@@ -170,8 +176,8 @@ function refreshDrive(t){
 }
 function suggestStops(t){
  const list=selected(t),[a,b]=endpoints(t)
- if(!drivePlan(t))return null
- const keys=[a,...list.map(access),b],dist=(i,j)=>roadPath(keys[i],keys[j]).miles
+ if(!offlineDrive(t))return null
+ const keys=[a,...list.map(access),b],dist=(i,j)=>t.oneWay&&j===keys.length-1?0:roadPath(keys[i],keys[j]).miles
  // Reverse subpaths only when total road mileage decreases, holding endpoints fixed.
  for(let pass=0;pass<list.length*2;pass++){
   let delta=0,left,right
@@ -190,11 +196,13 @@ const driveTime=m=>Math.floor(m/60)+'h '+m%60+'m'
 const driveSummary=d=>d.miles.toLocaleString()+' mi · '+driveTime(d.minutes)
 function driveView(){
  const t=trip,d=drivePlan(t),manual=t.custom.miles
- if(!d)return modal('Driving plan','<p>'+(!endpoints(t)[0]?'Choose a nearby starting city to calculate road miles.':'These parks are outside the connected driving network. Split island, fly-in and mainland visits into separate plans or enter only the miles you will drive.')+'</p>'+primary('Starting point','originEdit()')+B('Enter miles by state','segmentsEdit()','secondary'))
+ if(d?.path)return roadView(t,d)
+ if(!d)return modal('Driving plan','<div class="drive">'+roadTools(t) +'<p>'+(!endpoints(t)[0]?'Choose a nearby starting city to calculate road miles.':'These parks are outside the connected driving network. Split island, fly-in and mainland visits into separate plans or enter only the miles you will drive.')+'</p>'+primary('Starting point','originEdit()')+B('Enter miles by state','segmentsEdit()','secondary')+'</div>')
  const order=suggestStops(t),alt=drivePlan(t,order),diff=d.miles-alt.miles
  const active=t.custom.auto&&!manual
  modal('Driving plan','<div class="drive">'+'<div class="driveTotals"><div><small>Road miles</small><b>'+d.miles.toLocaleString()+'</b></div><div><small>Drive time</small><b>'+driveTime(d.minutes)+'</b></div></div>'+
- '<small>'+esc(gateways[endpoints(t)[0]])+' · '+(t.fly||t.endCity?'Airport route':'Round trip')+' · '+(active?money(fuel(t).cost)+' fuel':'Preview only')+'</small>'+
+ '<small>'+esc(gateways[endpoints(t)[0]])+' · '+roadMode(t)+' · '+(active?money(fuel(t).cost)+' fuel':'Preview only')+'</small>'+
+ roadTools(t)+driveBreaks(t,d)+
  (active?'':primary(manual?'Replace manual mileage':'Use these miles','useDrive()'))+
  (diff?'<section><b>Save about '+diff+' mi</b><small>'+order.map(s=>esc(s.name)).join(' → ')+'</small>'+B(isBuilt(t)?'Use shorter order':'Create shorter copy','useOrder()','secondary')+'</section>':order.length>1?'<small>No shorter order found for these stops.</small>':'')+
  '<div>'+d.legs.map(l=>'<div class="receipt"><b>'+esc(l.from)+' → '+esc(l.to)+'</b><small>'+driveSummary(l)+(l.via.length?' · via '+esc(l.via.join(', ')):'')+'</small></div>').join('')+'</div>'+
