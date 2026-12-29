@@ -1,8 +1,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
-vm.runInNewContext(read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
+vm.runInNewContext(read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
 const seasonal=defaults(3)
+const copy=makePlan(seasonal,["Zion","Bryce Canyon"],"Copy",true)
+assert.ok(copy.custom.auto&&drivePlan(copy).miles>0)
 const flight={...seasonal,fly:true}
 assert.equal(start(makePlan(flight,["Acadia"],"Fresh",false)),"Set starting point")
 assert.equal(start(makePlan(flight,["Zion"],"Copy",true)),start(flight))
@@ -118,6 +120,54 @@ for(let i=0;i<12;i++){
  for(let [,handler] of html.matchAll(/onclick="([^"]*)"/g))new Function(handler)
  }
 }
+for(const [name,edges] of roadGraph){
+ for(const e of edges){
+  assert.ok(e.segments.every(s=>Object.hasOwn(rates,s.state)&&s.miles>0),name)
+  assert.equal(roadPath(name,e.to).miles,roadPath(e.to,name).miles)
+ }
+}
+for(const [k,v] of Object.entries(gateways)){
+ assert.ok(roadGraph.has(k))
+ assert.equal(gateway(v),k)
+}
+assert.equal(catalog.filter(n=>roadGraph.has(access(parkStop(n)))).length,56)
+for(let i=0;i<12;i++){
+ const t=defaults(i),d=drivePlan(t)
+ assert.equal(d.legs.length,selected(t).length+1)
+ assert.equal(d.miles,milesOf(d.legs))
+ assert.equal(d.miles,milesOf(t.segments))
+ assert.ok(d.minutes>0&&d.miles>=drivePlan(t,suggestStops(t)).miles)
+}
+db.home="Moreno Valley, CA"
+const roadTrip=makePlan(defaults(3),["Zion","Arches","Bryce Canyon","Capitol Reef"],"Utah",false)
+roadTrip.stay=[.5,2,1,1]
+roadTrip.first=4.2
+const better=makePlan(roadTrip,suggestStops(roadTrip).map(s=>s.name),"Shorter",true)
+assert.ok(milesOf(better.segments)<milesOf(roadTrip.segments))
+assert.equal(better.stay[better.parks.indexOf("Zion")],.5)
+assert.equal(better.first,4.2)
+assert.ok(costs(better).Fuel<costs(roadTrip).Fuel)
+const west=makePlan(defaults(3),["Great Basin","Arches"],"West",false)
+const refuel=fuel(west)
+assert.ok(refuel.rows.some((x,i)=>i&&x.at-refuel.rows[i-1].at<refuel.range))
+for(let i=0;i<refuel.rows.length;i++){
+ const x=refuel.rows[i],until=refuel.rows[i+1]?.at??refuel.miles
+ assert.ok(until>x.at&&until-x.at<=refuel.range)
+ assert.ok(Math.abs(x.gallons*west.mpg-(until-x.at))<.001)
+ assert.equal(x.price,rates[x.state][west.grade])
+}
+assert.equal(drivePlan({...west,home:"Unrecognized city"}),null)
+assert.ok(needsMiles(makePlan(west,["Acadia","Virgin Islands"],"Island",false)))
+west.stay[0]=0;refreshDrive(west)
+assert.equal(drivePlan(west).legs.length,2)
+assert.ok(milesOf(west.segments)<refuel.miles)
+west.custom.miles=true;west.segments=[{state:"OR",miles:75}]
+refreshDrive(west)
+assert.equal(milesOf(west.segments),75)
+assert.ok(west.custom.review&&!west.custom.auto)
+assert.equal(upgrade(JSON.parse(JSON.stringify(west))).segments[0].miles,75)
+db.home=""
+
 `,{assert,fs,structuredClone})
 vm.runInNewContext(read('sw.js')+';for(let f of files)assert.ok(fs.existsSync(f),f)',{fs,assert,Request:function(f){return new String(f)},self:{addEventListener(){}}})
-console.log('Custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
+console.log('Driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')

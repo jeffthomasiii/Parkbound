@@ -34,4 +34,17 @@ Open Plan or My Trips and choose New trip +. Build your own lets you search the 
 
 Use Review order to move or remove stops, then Create plan. Adjust the time at each park under Route & parks and save your trip. Reopen it in My Trips to view the itinerary or map.
 
-You choose the order. Enter the total driving distance under Budget → Fuel for custom trips. Until then the estimate excludes fuel. Check mileage again after changing the route. Additional map points are approximate park locations from the [national park list](https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States). Check official park directions for entrances, ferries and flights.
+Choose the order and a driving gateway. Check mileage under Budget → Fuel after changing the route. Additional map points are approximate park locations from the [national park list](https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States). Check official park directions for entrances, ferries and flights.
+
+## Driving plans in 1.7
+
+Select a starting point in Plan, then open Route & parks → Driving plan. The suggested order compares reversals of groups of stops, keeps the endpoints fixed and only proposes changes that save estimated mileage. Review the proposed sequence and save the updated plan. Check travel days and reservations separately.
+
+The offline model uses 71 city gateways and approximate driving corridors to 56 park access points. Channel Islands and Dry Tortugas end at mainland or Keys departure points. The remaining eight parks, disconnected regions and unrecognized starting cities require manual mileage or separate trips. Select a nearby gateway to approximate a different origin. Automatic plans support up to 30,000 miles.
+
+The model finds the shortest available path in this limited network for each leg. Mileage and state boundaries are rough estimates. Times use 38 mph under 100 miles, 46 mph under 250 miles and 54 mph for longer legs. Traffic, weather, seasonal closures, vehicle restrictions, local touring, breaks, flights and boat crossings are outside the model. Confirm routes and distances with navigation tools before travel.
+
+Budget → Fuel → Top-off plan shows cumulative mileage targets. When a gateway town falls within the final 20% of usable range and within 25 miles of the target, Parkbound can move the refill earlier and recalculate from that point. A town suggestion does not verify station locations, operating hours or fuel stock. Update snapshot prices before budgeting.
+
+Manual mileage overrides automatic totals. To resume automatic estimates, open Driving plan and choose Replace manual mileage. Trips with no mileage display a subtotal excluding fuel.
+

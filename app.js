@@ -48,10 +48,10 @@ function allocation(r,d){
 function defaults(r){
  const days=Math.round((routes[r].max+routes[r].min)/2),fly=!!airports[r]&&!db.home
  const t={r,id:'',date:'',days,adults:2,dogs:0,vehicle:fly?'Fly & drive':'Travel trailer',limit:2500,mpg:11,rate:60,food:30,extra:250,fees:0,flights:0,notes:'',home:db.home,fly,grade:2,tank:26,reserve:25,prices:{},stay:allocation(r,days),before:0,after:1,custom:{},segments:corridor({r,fly})}
- return t
+ refreshDrive(t);return t
 }
 function upgrade(t){
- if(t.stay)return t
+ if(t.stay){if(!t.custom.miles&&(!t.custom.legacy||t.custom.auto))refreshDrive(t);else t.custom.auto=false;return t}
  const base=defaults(t.r),state=base.segments[0].state
  const sample=!t.id&&t.miles===1000&&t.gas===4.5
  const plan={...base,...t,party:t.adults!==2||t.dogs!==0||t.vehicle!=='Travel trailer',car:t.mpg!==11,
@@ -69,15 +69,20 @@ function upgrade(t){
 }
 function fuel(t){
  const miles=milesOf(t.segments),range=Math.max(1,Math.floor(t.mpg*t.tank*(1-t.reserve/100)+1e-8))
+ const drive=t.custom?.auto?drivePlan(t):null
+ const towns=drive?.miles===miles?drive.towns:[]
  let cost=0,at=0,end=0,rows=[]
  for(const leg of t.segments){
   end+=leg.miles
   while(at<end-1e-7){
    const price=(at===0?t.first:null)??t.prices[leg.state]??rates[leg.state][t.grade]
-   const gallons=Math.min(range,miles-at)/t.mpg
+   const limit=Math.min(at+range,miles)
+   const town=limit<miles&&towns.findLast(v=>v.at<=limit&&v.at>=limit-Math.min(25,range*.2))
+   const next=town?town.at:limit
+   const gallons=(next-at)/t.mpg
    rows.push({at,state:leg.state,gallons,price})
    cost+=price*gallons
-   at+=range
+   at=next
   }
  }
  return {miles,range,cost,rows}
@@ -96,6 +101,7 @@ function choose(i,n=2,fresh=false,ready=false){
   else t.vehicle=defaults(i).vehicle
   if(!t.party)t.vehicle=t.fly?'Fly & drive':'Travel trailer'
   if(!t.fly&&t.vehicle==='Fly & drive')t.vehicle='Car & hotel'
+  refreshDrive(t)
   if(start(t)!==start(trip)||t.segments[0].state!==trip.segments[0].state)delete t.first
   trip=t
  }
@@ -122,11 +128,11 @@ function plan(){
  line(3,'Overnights · '+money(costs(t).Overnights),(t.days-1)+' nights × '+money(t.rate)+' · '+(t.custom.daily?'Edited':'Sample'),'daily()')+
  line(10,'Food · '+money(costs(t).Food),money(t.food)+' per person daily · '+(t.custom.daily?'Edited':'Sample'),'daily()')+
  line(11,'Flights, fees & other · '+money(costs(t)['Flights, fees & other']),(t.fly&&!t.flights?'Add airfare · ':'')+amount,'daily()')
- const prefs=line(7,start(t),t.fly?'Suggested airport · Switch to home':t.home?'Your starting point':isBuilt(t)?'City or arrival airport':'Suggested starting point','originEdit()')+
+ const prefs=line(7,start(t),t.fly?'Suggested airport · Switch to home':t.home?(gateway(t.home)?'Your starting point':'Manual mileage required'):isBuilt(t)?'City or arrival airport':'Suggested starting point','originEdit()')+
  line(2,(t.date?fmt(t.date):t.custom.time?'Your plan':'Suggested')+' · '+t.days+' days',isBuilt(t)?'Edit dates & days per park':'Parkbound suggests '+r.min+'–'+r.max+' days','schedule()')+
  line(10,t.adults+' travelers · '+t.dogs+' dogs',(t.party?'Your party':t.custom.legacy?'Previous':'Sample')+' · '+t.vehicle,'partyEdit()')+
  line(11,label+' · '+money(t.limit),amount+' · Edit costs','switchTab(1)')+
- line(1,'Route & parks · '+selected().length+' of '+r.stops.length,(seen?seen+' visited · Keep or skip':isBuilt(t)?'Your stops':'Suggested stops')+(isBuilt(t)?' · Edit order':' · Edit days'),'manageStops()',' parkDays')
+ line(1,'Route & parks · '+selected().length+' of '+r.stops.length,(seen?seen+' visited · Keep or skip':isBuilt(t)?'Your stops':'Suggested stops')+(t.custom.auto?' · '+milesOf(t.segments)+' mi':' · Drive plan'),'manageStops()',' parkDays')
  return title('Plan a trip',link('New trip +','newTrip()'))+routeSelect()+tabs(['Preferences','Budget'])+group(tab?budget:prefs)+
  '<div class="actions">'+B('Itinerary','go(3,1)','secondary')+primary(t.id?'Update trip':'Save trip','saveTrip()')+'</div>'
 }
@@ -140,7 +146,8 @@ function editor(name,html,apply,button='Apply changes'){
  return $('adjust')
 }
 function manageStops(){
- modal('Route & parks','<div class="stack">'+line(2,'Days & dates','Set time per park or skip visited parks','schedule()')+
+ modal('Route & parks','<div class="stack">'+line(9,'Driving plan',drivePlan(trip)?driveSummary(drivePlan(trip))+' · Check order':'Check driving access','driveView()')+
+ line(2,'Days & dates','Set time per park or skip visited parks','schedule()')+
  line(1,isBuilt(trip)?'Edit stops':'Customize a copy','Add, remove or reorder parks','builder(true)')+
  line(0,'View map','Review stops in order','go(1)')+
  (isBuilt(trip)?'':line(7,'Route info',routeFor(trip).name,'detail('+trip.r+')'))+'</div>')
@@ -152,15 +159,15 @@ function schedule(){
  (seen?pair(B('Keep visited','setSeen(true)','secondary'),B('Skip visited','setSeen(false)','secondary')):'')+
  r.stops.map((s,i)=>pick('p'+i,s.name+(db.visits[s.name]?' ✓ Visited':''),opts,t.stay[i])).join('')+
  pair(num('before','Days before',t.before,0,90,1),num('after','Days after',t.after,0,90,1))+
- '<small>Use extra days for travel or rest. Skipping parks keeps the driving corridor until you edit mileage.</small><b id="duration"></b>'+B('Restore suggested days','setSeen(null)','link'),v=>{
+ '<small>Use extra days for travel or rest. Skipping parks updates automatic mileage. Check manual miles after edits.</small><b id="duration"></b>'+B('Restore suggested days','setSeen(null)','link'),v=>{
  const stay=r.stops.map((_,i)=>+v['p'+i])
  if(!stay.some(Boolean))return
  const changed=stay.some((x,i)=>!!x!==!!t.stay[i])
  Object.assign(t,{stay,before:+v.before,after:+v.after,date:v.date,days:+v.before+ +v.after+stay.reduce((a,b)=>a+Math.ceil(b),0)})
  t.custom.time=true;t.custom.short=false
- if(changed)t.custom.review=true
+ if(changed)refreshDrive(t)
  done()
- if(changed)notify('Check your route miles in Budget → Fuel')
+ if(changed)notify(t.custom.auto?'Drive and budget updated':'Check mileage in Budget → Fuel')
  })
  f.oninput=()=>{
  const d=r.stops.reduce((a,_,i)=>a+Math.ceil(+f.elements['p'+i].value),0),n=Math.ceil(d)+ +f.elements.before.value+ +f.elements.after.value
@@ -181,16 +188,25 @@ function setSeen(keep){
 }
 function originEdit(){
  const t=trip
- const form=editor('Starting point','<label>Home city and state<input name="home" maxlength="70" value="'+esc(t.home)+'" placeholder="Moreno Valley, CA"></label>'+
- (airports[t.r]?pick('fly','Start driving from',[[0,'Home · Inland Empire mileage template'],[1,airports[t.r]+' airport']],+t.fly):'')+
- isBuilt(t)?'<small>Enter your starting city or arrival airport. Review your mileage after changing this point.</small>':'<small>City sets the origin for directions. Driving estimates use an Inland Empire, CA route or the listed airport. Adjust state miles for your exact address. Changing the origin resets route miles and the starting price.</small>',v=>{
+ const options=[['','Other city · manual miles'],...Object.keys(gateways).sort((a,b)=>gateways[a].localeCompare(gateways[b])).map(k=>[k,gateways[k]])]
+ const form=editor('Starting point',pick('city','Driving gateway',options,gateway(t.home))+
+ '<label>Home city and state<input name="home" maxlength="70" value="'+esc(t.home)+'" placeholder="Moreno Valley, CA"></label>'+
+ (airports[t.r]?pick('fly','Start driving from',[[0,'Home'],[1,airports[t.r]+' airport']],+t.fly):'')+
+ '<small>Choose the closest gateway for offline estimates. Other cities require manual miles. Changing origin resets the starting fuel price.</small>',v=>{
  const home=v.home.trim(),fly=v.fly==='1',changed=home!==t.home||fly!==t.fly
  t.home=db.home=home;t.fly=fly
  if(isBuilt(t))t.fly=false;else if(fly)t.vehicle='Fly & drive';else if(t.vehicle==='Fly & drive')t.vehicle='Car & hotel'
- if(changed){if(t.custom.oldRate){t.prices={};t.custom.oldRate=false}if(!isBuilt(t))t.segments=corridor(t);delete t.first;t.custom.miles=isBuilt(t)&&!needsMiles(t);t.custom.review=true}
- done();if(changed)segmentsEdit()
+ if(changed){
+  delete t.first;delete t.endCity
+  if(t.custom.oldRate){t.prices={};t.custom.oldRate=false}
+  if(t.custom.miles&&drivePlan(t)&&confirm('Replace manual miles with the new origin estimate?'))t.custom.miles=false
+  refreshDrive(t)
+ }
+ done();if(changed){if(t.custom.miles)segmentsEdit();else driveView()}
  })
- form.elements.home.oninput=()=>{if(form.elements.fly)form.elements.fly.value='0'}
+ const fields=form.elements
+ fields.city.onchange=()=>{fields.home.value=gateways[fields.city.value]||'';if(fields.fly)fields.fly.value='0'}
+ fields.home.oninput=()=>{fields.city.value=gateway(fields.home.value);if(fields.fly)fields.fly.value='0'}
 }
 function partyEdit(){
  const t=trip
@@ -213,14 +229,15 @@ function daily(){
 }
 const dollars=v=>'$'+v.toFixed(3)
 function fuelMenu(){
- if(needsMiles(trip))return segmentsEdit()
+ if(needsMiles(trip))return driveView()
  const t=trip,f=fuel(t)
  modal('Fuel estimate',titleCost(f.miles.toLocaleString()+' miles · '+(f.miles/t.mpg).toFixed(1)+' gal',money(f.cost))+
- '<p><small>'+esc(start(t))+' · '+(t.custom.oldRate?'Previous mileage and single price · Review both':t.custom.review?'Check route mileage':t.custom.miles?'Custom route miles':'Suggested corridor miles')+'</small></p>'+
- '<div class="stack">'+line(9,'Vehicle & starting price',(t.car?'Edited':'Sample')+' · '+grades[t.grade]+' · '+t.mpg+' MPG · '+t.tank+' gal','engine()')+
+ '<p><small>'+esc(start(t))+' · '+(t.custom.oldRate?'Previous mileage and single price · Review both':t.custom.review?'Check route mileage':t.custom.miles?'Manual miles':t.custom.auto?'Estimated drive · '+driveTime(drivePlan(t).minutes):'Suggested corridor miles')+'</small></p>'+
+ '<div class="stack">'+line(1,'Driving plan','Leg times & recommended order','driveView()')+
+ line(9,'Vehicle & starting price',(t.car?'Edited':'Sample')+' · '+grades[t.grade]+' · '+t.mpg+' MPG · '+t.tank+' gal','engine()')+
  line(1,'Miles by state',t.segments.map(x=>x.state).join(' → '),'segmentsEdit()')+
  line(11,'State fuel prices','50-state median '+dollars(median[t.grade])+'/gal','priceEdit()')+
- line(7,'Top-off plan',Math.max(0,f.rows.length-1)+' refills · Every '+Math.floor(f.range)+' mi','refills()')+'</div>'+
+ line(7,'Top-off plan',Math.max(0,f.rows.length-1)+' refills · Up to '+Math.floor(f.range)+' mi','refills()')+'</div>'+
  '<p><small>AAA state averages from Dec 26, 2026. These are offline planning estimates. <a target="_blank" rel="noopener" href="https://gasprices.aaa.com/state-gas-price-averages/">Check prices ↗</a></small></p>'+primary('Done','closeBox()'))
  $('modal').scrollTop=0
 }
@@ -252,20 +269,20 @@ function priceEdit(){
 }
 function drivingLink(t){
  if(isBuilt(t)&&(!t.home||selected(t).length>3||selected(t).some(s=>s.transfer)))return '<small>Check each leg separately in the itinerary. Include only road miles here.</small>'
- const end=t.fly?['Miami','','','','','Montrose','Dickinson','Seattle','','Jackson WY','Knoxville','El Paso'][t.r]+' airport':start(t)
+ const end=gateways[endpoints(t)[1]]|| (t.fly?['Miami','','','','','Montrose','Dickinson','Seattle','','Jackson WY','Knoxville','El Paso'][t.r]+' airport':start(t))
  const query=new URLSearchParams({api:1,travelmode:'driving',origin:start(t),destination:end,waypoints:selected(t).map(s=>s.to).join('|')})
  return '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?'+esc(query)+'">Check drive in Google Maps ↗</a>'
 }
 function segmentsEdit(rows=trip.segments){
  const t=trip,opts=Object.keys(rates).map(s=>[s,s])
- const f=editor('Miles by state','<small>'+esc(start(t))+' → '+selected().map(s=>s.name).join(' → ')+' → '+(t.fly?['Miami','','','','','Montrose','Dickinson','Seattle','','Jackson','Knoxville','El Paso'][t.r]:'Home')+'</small>'+
- (isBuilt(t)?'<small>Enter driving miles by state in travel order, including the return. Adjust the suggested state. Enter ferry and airfare costs separately.</small>':'<small>Parkbound suggests rough miles via '+(t.fly?airports[t.r]:'the Inland Empire')+'. Enter actual miles in travel order, including detours and return. Use 0 to remove a segment.</small>')+drivingLink(t)+
+ const f=editor('Miles by state','<small>'+esc(start(t))+' → '+selected().map(s=>s.name).join(' → ')+' → '+esc(gateways[endpoints(t)[1]]||'Home')+'</small>'+
+ '<small>Enter road miles by state in travel order, including the return. Use 0 to remove a segment. Manual miles override automatic calculations. Add ferry or flight costs separately.</small>'+drivingLink(t)+
  rows.map(({state,miles},i)=>pair(pick('s'+i,'State '+(i+1),opts,state),num('m'+i,'Miles '+(i+1),miles,0,9999,1))).join('')+
- '<b id="mileCount"></b>'+pair(B('Add state','addSegment()','secondary'),isBuilt(t)?B('Cancel','closeBox()','link'):B('Use template','segmentsEdit(corridor(trip))','link')),v=>{
+ '<b id="mileCount"></b>'+pair(B('Add state','addSegment()','secondary'),B('Cancel','closeBox()','link')),v=>{
  const list=readSegments().filter(x=>x.miles)
  if(!list.length)return
  if(list[0].state!==t.segments[0].state)delete t.first
- t.segments=list;t.custom.miles=true;t.custom.review=false;t.custom.oldRate=false;fuelDone()
+ t.segments=list;t.custom.auto=false;t.custom.miles=true;t.custom.review=false;t.custom.oldRate=false;fuelDone()
  })
  f.oninput=()=>{let n=milesOf(readSegments());$('mileCount').textContent=n+' total miles';f.querySelector('.primary').disabled=!n||n>30000}
  f.oninput()
@@ -279,18 +296,19 @@ function addSegment(){
  segmentsEdit([...rows,{state:rows.at(-1).state,miles:0}]);$('adjust').elements['s'+rows.length].focus()
 }
 function refills(){
- const f=fuel(trip)
- modal('Top-off plan','<small>Start full. Plan fuel by each mileage target with '+trip.reserve+'% in reserve. Verify stations and availability before leaving. These are trip miles, not station locations.</small>'+
+ const f=fuel(trip),drive=trip.custom.auto?drivePlan(trip):null
+ modal('Top-off plan','<small>Start full. Nearby towns can move a target earlier. Allow '+trip.reserve+'% in reserve. Verify stations and availability before leaving. Each target shows cumulative trip miles. No stations are verified.</small>'+
  '<p>'+f.miles+' mi · '+money(f.cost)+' in fuel used</p>'+
- f.rows.map((x,i)=>'<div class="receipt">'+titleCost((i?'By mile '+Math.floor(x.at):'Start')+' · '+x.state,money(x.price*x.gallons))+'<small>'+x.gallons.toFixed(2)+' gal used × '+dollars(x.price)+'/gal</small></div>').join('')+
+ f.rows.map((x,i)=>'<div class="receipt">'+titleCost((i?'By mile '+Math.floor(x.at):'Start')+' · '+x.state,money(x.price*x.gallons))+fuelLeg(x.at,drive)+'<small>'+x.gallons.toFixed(2)+' gal used × '+dollars(x.price)+'/gal</small></div>').join('')+
  '<p><small>Costs cover only fuel burned before the next target or arrival. Filling the tank may cost more at the pump.</small></p>'+B('Back to fuel','fuelMenu()','secondary'))
  $('modal').scrollTop=0
 }
 function outline(){
- const t=trip
- modal('Your itinerary','<small>'+esc(start(t))+' · '+t.days+' days · '+estimate(t)+' estimated</small>'+
+ const t=trip,d=t.custom.auto?drivePlan(t):null
+ modal('Your itinerary',line(9,'Driving plan',t.custom.auto?driveSummary(drivePlan(t)):'Review stops & mileage','driveView()')+'<small>'+esc(start(t))+' · '+t.days+' days · '+estimate(t)+' estimated</small>'+
  (t.before?'<p>'+dayText(t,1,t.before)+' · Travel / rest</p>':'')+
- selected().map((s,i)=>'<p><b>'+span(i)+' · '+s.name+'</b><small>'+s.tip+'</small>'+(noteFor(s.name)?'<small class="memo">My note · '+esc(noteFor(s.name))+'</small>':'')+'</p>').join('')+
+ selected().map((s,i)=>'<p><b>'+span(i)+' · '+s.name+'</b>'+(d?'<small>Drive from '+esc(d.legs[i].from)+' · '+driveSummary(d.legs[i])+'</small>':'')+'<small>'+s.tip+'</small>'+(noteFor(s.name)?'<small class="memo">My note · '+esc(noteFor(s.name))+'</small>':'')+'</p>').join('')+
+ (d?'<p><b>Finish · '+esc(d.legs.at(-1).to)+'</b><small>'+driveSummary(d.legs.at(-1))+'</small></p>':'')+
  (t.after?'<p>'+dayText(t,t.days-t.after+1,t.days)+' · Travel / rest</p>':'')+
  (t.notes?'<p>'+esc(t.notes)+'</p>':'')+primary('Edit days & parks','schedule()'))
 }

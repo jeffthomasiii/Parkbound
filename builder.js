@@ -114,7 +114,7 @@ function validRoute(t){
  t.parks.length>0&&t.parks.length<=catalog.length&&new Set(t.parks).size===t.parks.length&&
  t.parks.every(n=>catalog.includes(n))&&Array.isArray(t.stay)&&t.fly===false
 }
-const needsMiles=t=>isBuilt(t)&&!milesOf(t.segments)
+const needsMiles=t=>!milesOf(t.segments)
 const estimate=t=>money(total(t))+(needsMiles(t)?' excl. fuel':'')
 const parkDays=n=>Math.max(1,parseInt(parkGuide[n].time,10)||1)
 const countDays=t=>t.before+t.after+t.stay.reduce((sum,n)=>sum+Math.ceil(n),0)
@@ -136,12 +136,15 @@ function makePlan(source,names,title,editing){
  if(!stay.some(Boolean))stay[0]=parkDays(names[0])
  Object.assign(base,{r:-1,parks:names.slice(),title,fly:false,stay})
  if(!isBuilt(source))base.id=''
- if(editing&&!isBuilt(source)&&source.fly)base.home=start(source)
+ if(editing&&!isBuilt(source)&&!source.fly&&!source.home)base.home=gateways.IE
+ if(editing&&!isBuilt(source)&&source.fly){base.home=start(source);base.endCity=departures[source.r]}
  if(changed){
   base.segments=manualMiles(base)
   delete base.first
   Object.assign(base.custom,{review:true,miles:false,short:false,oldRate:false})
  }
+ if(changed||!isBuilt(source)&&!base.custom.miles)refreshDrive(base)
+ if(editing&&source.first!=null&&endpoints(source)[0]===endpoints(base)[0]&&base.segments[0].state===source.segments[0].state)base.first=source.first
  base.days=countDays(base)
  return base
 }
@@ -228,7 +231,7 @@ function buildContinue(){
  if(!names.length)return
  const title=$('tripTitle').value.trim()||(names[0]+(names.length>1?' & more':'')).slice(0,48)
  const t=makePlan(trip,names,title,edit)
- if(edit&&isBuilt(trip)&&trip.custom.miles&&needsMiles(t)&&!confirm('Changing the stops clears the old mileage. Continue?'))return
+ if(edit&&isBuilt(trip)&&trip.custom.miles&&!t.custom.miles&&!confirm('Changing the stops clears the old mileage. Continue?'))return
  const apply=()=>{trip=t;trip.dirty=true;idx=0;persist();go(2)}
  if(!edit||!isBuilt(trip))leaveDraft(apply)
  else apply()
