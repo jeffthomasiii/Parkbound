@@ -76,6 +76,7 @@ function guideCard(i){
  '<section><span class="eyebrow">Parkbound suggests</span><h3>'+g.time+(g.time==='1'?' day':' days')+' in the park</h3><p>'+g.tip+'</p></section>'+
  (r?line(1,r.name,r.month+' · '+r.min+'–'+r.max+' days for the trip','reviewRoute('+ri+')'):'<small>Independent stop · Outside the 12 seasonal routes</small>')+
  line(8,'Park conditions','Weather, closures, fees & daylight','parkDay('+i+')')+
+ line(9,'RV, camping & pets','Road limits, stays & dog access','campPark('+i+',true)')+
  '<div class="resources">'+outside(url+'index.htm','NPS homepage')+outside(url+'planyourvisit/index.htm','Plan your visit')+'</div>'+
  (note?'<p class="memo">'+esc(note)+'</p>':'')+
  '<div class="actions">'+B(note?'Edit note':'Add note','parkMemo('+i+')','secondary')+primary(date?'Edit visit':'Log visit','visit('+i+')')+'</div></div>'
@@ -113,7 +114,7 @@ function showMatches(filter){
  $('matches').scrollTop=0
 }
 function about(){
- modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.10</b><small>Independent trip planner</small></div></div>'+
+ modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.11</b><small>Independent trip planner</small></div></div>'+
  '<p>Use Parkbound to group parks into trips, compare travel days and costs, and remember where you’ve been. Parkbound is independent of the National Park Service.</p>'+
  '<p>Use the '+officialApp+' and park websites for current alerts, maps, permits and visitor guidance. Download park content there before leaving coverage.</p>'+
  '<div class="stack">'+line(1,'Replay tour','Seven guided steps','startTour()')+line(3,'Terms of use','Planning, privacy and external links','terms(false)')+'</div>'+

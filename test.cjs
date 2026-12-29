@@ -1,7 +1,78 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
-vm.runInNewContext(read('routing.js')+';'+read('conditions.js')+';'+read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
+vm.runInNewContext(read('camp.js')+';'+read('routing.js')+';'+read('conditions.js')+';'+read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
+// 1.11 vehicle boundaries, equipment types, campground preferences and privacy
+{
+ const t=defaults(3)
+ const rig={name:'PRIVATE',unit:300,total:600,width:94,height:136,axle:312,weight:50000,tow:'yes',power:'any',dump:'any',shell:'hard'}
+ t.vehicle='Travel trailer';t.rigs={[t.vehicle]:rig}
+ assert.ok(validRigs(t.rigs)&&validRigs(undefined))
+ assert.ok(!validRigs({Motorhome:{...rig,width:-1}}))
+ assert.ok(!validRigs({Motorhome:{...rig,name:'a'.repeat(53)}}))
+ assert.equal(roadReview(t,'zion').alerts.length,0)
+ for(const field of ['total','width','height','axle','weight']){
+  rig[field]++
+  assert.equal(roadReview(t,'zion').alerts.length,1,field)
+  rig[field]--
+ }
+ assert.ok(roadReview(t,'meve').alerts.length)
+ assert.ok(roadReview(t,'glac').alerts.length)
+ assert.ok(roadReview(t,'deva').alerts.length)
+ assert.ok(roadReview(t,'romo').alerts.length)
+ const motor={...t,vehicle:'Motorhome',rigs:{Motorhome:{...rig,tow:'no',unit:429,total:0,axle:0}}}
+ assert.equal(roadReview(motor,'zion').alerts.length,0)
+ motor.rigs.Motorhome.unit++
+ assert.ok(roadReview(motor,'zion').alerts.length)
+ const site=k=>campSites.find(x=>x.code===k)
+ assert.ok(siteReview(t,site('yose')).alerts.length)
+ assert.ok(siteReview(t,site('jotr')).alerts.length)
+ rig.unit=288
+ assert.equal(siteReview(t,site('yose')).alerts.length,0)
+ rig.power='full'
+ assert.ok(siteReview(t,site('zion')).alerts.length)
+ assert.equal(siteReview(t,site('deva')).alerts.length,0)
+ rig.power='any';rig.dump='need'
+ assert.ok(siteReview(t,site('cany')).alerts.length)
+ rig.shell='soft'
+ assert.ok(siteReview(t,site('yell')).alerts.length)
+ assert.equal(petConflict(t,'chis'),'')
+ t.dogs=2
+ const listing={limits:{combined:45},power:'E',dump:'No'}
+ assert.ok(listingReview(t,listing,'yes',1).alerts.includes('Your party exceeds the 1 dog limit'))
+ assert.ok(listingReview(t,listing,'no',0).alerts.includes('Dogs are not permitted'))
+ assert.ok(listingReview(t,listing,'yes',2).alerts.some(a=>a.includes('Overall length')))
+ assert.ok(petConflict(t,'chis')&&petConflict(t,'drto'))
+ assert.equal(petConflict(t,'crla'),'')
+ t.adults=1
+ assert.ok(petConflict(t,'crla'))
+ rig.dump='any';rig.total++
+ assert.match(accessSummary(t),/^1 stop /)
+ t.stay[0]=0
+ assert.ok(!accessSummary(t).includes('conflicts'))
+ const cloned=makePlan(t,['Zion'],'Test',false)
+ assert.equal(rigFor(cloned).total,601)
+ assert.notEqual(rigFor(cloned),rig)
+ assert.ok(validRigs(upgrade(JSON.parse(JSON.stringify(t))).rigs))
+ assert.equal(campSites.length,31)
+ for(const name of catalog){
+  const k=parkGuide[name].code
+  assert.ok(dogTip(k),name)
+  assert.ok(Array.isArray(campIssues(t,name)))
+ }
+ for(const r of routes)assert.ok(r.stops.some(s=>site(s.code)),r.name)
+ for(const c of campSites){
+  assert.ok(utility[c.power]&&catalog.some(n=>parkGuide[n].code===c.code))
+  assert.ok(npsAccess(c.code,c.page).startsWith('https://www.nps.gov/'))
+ }
+ const old=trip
+ trip=t
+ assert.ok(!itineraryText().includes('PRIVATE'))
+ assert.ok(itineraryText().includes('Pets ·'))
+ trip=old
+}
+
+
 assert.ok(validPoint(addressPoint({geometry:{coordinates:[-117.23,33.94]}})))
 assert.equal(catalog.filter(n=>validPoint(roadPins[access(parkStop(n))])).length,56)
 for(let i=0;i<12;i++){
@@ -283,7 +354,7 @@ assert.ok(mockWeather.includes('61°F')&&mockWeather.includes('&lt;Test&gt;'))
 
 `,{assert,fs,structuredClone})
 vm.runInNewContext(read('sw.js')+';for(let f of files)assert.ok(fs.existsSync(f),f)',{fs,assert,Request:function(f){return new String(f)},self:{addEventListener(){}}})
-console.log('Road routes, one-way miles, regional prices, daylight, pass comparisons, weather, booking dates, recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
+console.log('Vehicle profiles, park limits, campsites, pet guidance, road routes, one-way miles, regional prices, daylight, pass comparisons, weather, booking dates, recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
 
 // Replay standalone startup, stale layout viewport and Android bar transitions.
 {

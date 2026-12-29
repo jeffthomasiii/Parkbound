@@ -94,7 +94,7 @@ function readiness(){
  line(8,'Park conditions','Alerts, fees, daylight & activities','conditionsHub()')+
  line(3,'Campgrounds & lodging',b.nights+' of '+nightsText(trip.days-1)+' · '+money(b.cost),'records(true)')+
  line(2,'Reservations & permits',pending+(pending===1?' booking needs attention':' bookings need attention'),'records(false)')+
- line(9,'RV & pet planning',trip.vehicle+' · '+trip.dogs+' dogs','accessGuide()')+
+ line(9,'RV, camping & pets',accessSummary(trip),'accessGuide()')+
  line(0,'Packing & departure',taskCount(),'checklist()')+
  line(1,'Print & share','Preview your travel itinerary','shareView()')+'</div>'+
  '<small>Changes stay in this draft. Save to keep them in My Trips.</small>'+primary(trip.id?'Update trip':'Save trip','saveTrip()')+'</div>')
@@ -110,11 +110,12 @@ function records(stay){
  (stay?'<section>'+titleCost('Overnight estimate',money(b.cost))+'<small>'+nightsText(b.nights)+' entered · '+b.open+' at '+money(trip.rate)+' fallback rate. '+(b.over?'Check for extra or overlapping nights. ':'')+'Cancelled and skipped stops are excluded.</small></section>':'<small>Track booking dates and deadlines here. Book with the provider and enter fees under Budget. Reminders are shown in the app only.</small>')+
  primary(stay?'Add stay':'Add reservation','editRecord('+stay+')')+
  (rows.length?'<div class="stack">'+rows.map(({x,i})=>line(stay?3:2,x.name||x.kind,recordLabel(x),'editRecord('+stay+','+i+')')).join('')+'</div>':'')+
- B('Park planning links','accessGuide()','link')+backReady()+'</div>')
+ B('RV, camping & pets','accessGuide()','link')+backReady()+'</div>')
 }
 function editRecord(stay,i=-1,prefill={}){
  const x=items()[i]||prefill,parks=[...new Set([...selected().map(s=>s.name),x.park].filter(Boolean))]
  const f=editor((i<0?'Add ':'Edit ')+(stay?'stay':'reservation'),
+ (stay&&prefill.name?'<small>Suggested starting rate from your budget. Replace it with the site quote. This record does not reserve a space.</small>':'')+
  pick('kind','Type',choices(stay?lodgingTypes:reservationTypes),x.kind)+
  inputField('name',stay?'Property or site':'Booking name',x.name)+
  pick('park','Park',[['','Entire trip'],...choices(parks)],x.park)+pick('status','Status',choices(stages),x.status)+
@@ -131,17 +132,6 @@ function editRecord(stay,i=-1,prefill={}){
  f.elements.name.placeholder=stay?'Campground or hotel':'Permit or reservation'
 }
 function dropRecord(i,stay){if(confirm('Remove this record from your trip?')){readyData().items.splice(i,1);keepPrep();records(stay)}}
-function accessGuide(){
- modal('RV & pet planning','<div class="kit">'+
- '<section><b>'+esc(trip.vehicle)+' · '+trip.dogs+' dogs</b><small>'+esc(trip.prep?.rig||'Record your rig length, height, site and hookup needs.')+'</small>'+B('Edit rig details','rigEdit()','link')+'</section>'+
- '<small>Compare your full vehicle and trailer dimensions with road, tunnel and campsite limits. Check where dogs are allowed, including trails, shuttles and overnight areas. Plan alternate care for restricted activities.</small>'+
- selected().map(s=>{
-  const pet=petTips[parkGuide[s.name].code]
-  const root='https://www.nps.gov/'+parkGuide[s.name].code+'/planyourvisit/'
-  return '<section><b>'+s.name+'</b><small>'+esc(parkGuide[s.name].tip)+'</small><small><strong>Pets · </strong>'+esc(pet||'Check permitted areas, leash rules and transport restrictions before making plans.')+'</small><div class="parkLinks">'+outside(root+'index.htm','NPS planning')+(pet?outside(root+'pets.htm','NPS pet rules'):outside('https://www.nps.gov/subjects/pets/index.htm','NPS pet guide'))+'</div></section>'
- }).join('')+'<small>Use the park planning page for camping, vehicle limits and current access. Pet notes cover companion animals. Service animal rules differ.</small>'+backReady()+'</div>')
-}
-function rigEdit(){editor('Rig details',inputField('rig','Length, clearance, site and utility needs',trip.prep?.rig,'text',300),v=>{readyData().rig=v.rig;keepPrep();accessGuide()})}
 function checklist(){
  const checks=trip.prep?.checks||{}
  modal('Packing & departure','<div class="kit"><b id="progressText">'+taskCount()+'</b><form id="addTask">'+pair('<input required aria-label="New task" placeholder="Add a task" maxlength="85" name="task">','<button class="secondary">Add task</button>')+'</form><div class="checks">'+
@@ -166,6 +156,7 @@ function itineraryText(){
  if(t.before)lines.push(dayText(t,1,t.before)+' · Travel / rest')
  selected().forEach((s,i)=>{
   lines.push(span(i)+' · '+s.name)
+  if(t.dogs)lines.push('Pets · '+dogTip(s.code))
   if(d)lines.push('Drive from '+d.legs[i].from+' · '+driveSummary(d.legs[i]))
   lines.push('https://www.nps.gov/'+parkGuide[s.name].code+'/','')
  })

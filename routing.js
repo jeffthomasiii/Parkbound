@@ -44,7 +44,7 @@ function drivingOptions(){
  })
 }
 function roadTools(t){
- return '<section><b>'+roadMode(t)+' · '+(t.hours||6)+' h/day</b>'+B('Edit drive preferences','drivingOptions()','secondary')+primary('Find road routes','roadLookup()')+'</section>'
+ return '<section><b>'+roadMode(t)+' · '+(t.hours||6)+' h/day</b>'+B('Edit drive preferences','drivingOptions()','secondary')+primary('Find road routes','roadLookup()')+'</section>'+rigWarning(t)
 }
 const placeSearch=(p,q)=>outside('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+' near '+p.join(',')),q)
 function driveBreaks(t,d){
@@ -198,7 +198,7 @@ async function calculateRoad(point,label){
    return next
   })
   const current=drivePlan(trip)
-  modal('Compare drives','<div class="drive"><b>'+esc(start(t))+' · '+roadMode(t)+'</b>'+
+  modal('Compare drives','<div class="drive">'+rigWarning(t)+'<b>'+esc(start(t))+' · '+roadMode(t)+'</b>'+
    (current?'<small>Previous '+(trip.road?'route':'offline estimate')+' · '+driveSummary(current)+'</small>':'')+
    roadChoices.map((c,i)=>{
     const d=checkedRoad(c)

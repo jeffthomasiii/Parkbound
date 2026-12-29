@@ -97,6 +97,7 @@ function choose(i,n=2,fresh=false,ready=false){
   const t=defaults(i)
   for(const k of ['adults','dogs','vehicle','mpg','tank','grade','reserve','first','party','car'])if(trip[k]!==undefined)t[k]=trip[k]
   if(!trip.custom.oldRate)t.prices={...trip.prices}
+  if(trip.rigs)t.rigs=structuredClone(trip.rigs)
   if(trip.weekly)t.weekly=structuredClone(trip.weekly)
   if(t.party||t.home){t.fly=!!airports[i]&&t.vehicle==='Fly & drive';t.segments=corridor(t)}
   else t.vehicle=defaults(i).vehicle
@@ -148,6 +149,7 @@ function editor(name,html,apply,button='Apply changes'){
 }
 function manageStops(){
  modal('Route & parks','<div class="stack">'+line(8,'Park conditions','Weather, closures, passes & activities','conditionsHub()')+
+ line(9,'RV, camping & pets',accessSummary(trip),'accessGuide()')+
  line(3,'Trip readiness','Stays, permits, packing & sharing','readiness()')+
  line(9,'Driving plan',drivePlan(trip)?driveSummary(drivePlan(trip))+' · Check order':'Check driving access','driveView()')+
  line(2,'Days & dates','Set time per park or skip visited parks','schedule()')+
@@ -211,10 +213,10 @@ function originEdit(){
  fields.city.onchange=()=>{fields.home.value=gateways[fields.city.value]||'';if(fields.fly)fields.fly.value='0'}
  fields.home.oninput=()=>{fields.city.value=gateway(fields.home.value);if(fields.fly)fields.fly.value='0'}
 }
-function partyEdit(){
+function partyEdit(back=false){
  const t=trip
  editor('Travel party',pair(num('adults','Travelers',t.adults,1,30,1),num('dogs','Dogs',t.dogs,0,10,1))+pick('vehicle','Travel mode',['Travel trailer','Car & hotel','Fly & drive','Tent camping','Motorhome'].map(x=>[x,x]),t.vehicle)+'<small>Party and vehicle carry over to new trips. Choose the driving origin separately under Starting point.</small>',v=>{
- Object.assign(t,{adults:+v.adults,dogs:+v.dogs,vehicle:v.vehicle,party:true});done()
+ Object.assign(t,{adults:+v.adults,dogs:+v.dogs,vehicle:v.vehicle,party:true});done();if(back)accessGuide()
  })
 }
 function budgetLimit(){
@@ -370,7 +372,7 @@ return title('My Trips',tab?link('Edit trip','go(2)'):link('New trip +','newTrip
 
 function parkInfo(i){idx=i;render();let s=selected()[i],prev=selected()[i-1],origin=prev?(prev.transfer?'':prev.to):(isBuilt(trip)?trip.home:start(trip))
 let dir='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(s.to)+(origin?'&origin='+encodeURIComponent(origin):'')
-modal(s.name,'<b>'+span(i)+' · '+s.to+'</b><p>'+s.tip+'</p><small>'+(isBuilt(trip)?(s.transfer?'Check boat or air transfers with the park.':'Approximate map pin. Verify the entrance and access before driving.'):'Guide estimate · '+s.time+'. Based on the original itinerary, not live directions.')+'</small><div class="actions">'+(s.transfer?outside('https://www.nps.gov/'+s.code+'/planyourvisit/index.htm','Access'):outside(dir,'Directions'))+'<a target="_blank" rel="noopener" href="https://www.nps.gov/'+s.code+'/index.htm">NPS website ↗</a></div>'+line(8,'Park conditions','Alerts, forecast, fees & daylight','parkDay('+catalog.indexOf(s.name)+')')+B('Park guide & passport','profile('+catalog.indexOf(s.name)+')','full secondary'))}
+modal(s.name,'<b>'+span(i)+' · '+s.to+'</b><p>'+s.tip+'</p><small>'+(isBuilt(trip)?(s.transfer?'Check boat or air transfers with the park.':'Approximate map pin. Verify the entrance and access before driving.'):'Guide estimate · '+s.time+'. Based on the original itinerary, not live directions.')+'</small><div class="actions">'+(s.transfer?outside('https://www.nps.gov/'+s.code+'/planyourvisit/index.htm','Access'):outside(dir,'Directions'))+'<a target="_blank" rel="noopener" href="https://www.nps.gov/'+s.code+'/index.htm">NPS website ↗</a></div>'+line(8,'Park conditions','Alerts, forecast, fees & daylight','parkDay('+catalog.indexOf(s.name)+')')+line(9,'RV, camping & pets','Road limits, stays & dog access','campPark('+catalog.indexOf(s.name)+')')+B('Park guide & passport','profile('+catalog.indexOf(s.name)+')','full secondary'))}
 let atlas,observer
 function disposeMap(){
   observer?.disconnect()
@@ -483,7 +485,7 @@ function sidePanel(){
 function theme(){db.theme=db.theme==='sage'?'light':'sage';persist();render()}
 function backup(){modal('Local data','<p>Backups include your starting address, road routes, notes, trips, visits and private booking details. Keep the backup private. Restoring replaces your current records.</p>'+B('Export backup','exportData()','primary full')+'<p><label>Restore from backup<input type="file" accept=".json" onchange="restore(this.files[0])"></label></p>')}
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='Parkbound-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-async function restore(f){if(!f)return;try{let b=JSON.parse(await f.text()),valid=t=>t&&(!t.entry||(['manual','single','annual','owned'].includes(t.entry.mode)&&[t.entry.count,t.entry.nonresident].every(n=>Number.isInteger(n)&&n>=0)&&t.entry.nonresident<=t.entry.count))&&validRoadData(t)&&validPrep(t.prep)&&Number.isInteger(t.r)&&validRoute(t)&&Object.keys({r:0,id:"",date:"",days:0,adults:0,dogs:0,vehicle:"",limit:0,mpg:0,rate:0,food:0,extra:0,notes:""}).every(k=>typeof t[k]===typeof defaults(0)[k]&&(typeof t[k]!=='number'||Number.isFinite(t[k])&&t[k]>=0&&t[k]<=1000000))&&t.mpg>=1&&t.days>=1&&(!t.stay?Number.isFinite(t.gas)&&Number.isFinite(t.miles)&&t.miles>=0&&t.miles<=30000:(
+async function restore(f){if(!f)return;try{let b=JSON.parse(await f.text()),valid=t=>t&&(!t.entry||(['manual','single','annual','owned'].includes(t.entry.mode)&&[t.entry.count,t.entry.nonresident].every(n=>Number.isInteger(n)&&n>=0)&&t.entry.nonresident<=t.entry.count))&&validRigs(t.rigs)&&validRoadData(t)&&validPrep(t.prep)&&Number.isInteger(t.r)&&validRoute(t)&&Object.keys({r:0,id:"",date:"",days:0,adults:0,dogs:0,vehicle:"",limit:0,mpg:0,rate:0,food:0,extra:0,notes:""}).every(k=>typeof t[k]===typeof defaults(0)[k]&&(typeof t[k]!=='number'||Number.isFinite(t[k])&&t[k]>=0&&t[k]<=1000000))&&t.mpg>=1&&t.days>=1&&(!t.stay?Number.isFinite(t.gas)&&Number.isFinite(t.miles)&&t.miles>=0&&t.miles<=30000:(
  Array.isArray(t.stay)&&t.stay.length===routeFor(t).stops.length&&t.stay.some(Boolean)&&t.stay.every(n=>Number.isFinite(n)&&n>=0&&n<=90)&&
  [t.before,t.after,t.tank,t.grade,t.reserve,t.fees,t.flights,t.first??0].every(n=>Number.isFinite(n)&&n>=0&&n<=1000000)&&
  t.tank>=1&&t.reserve<=75&&Number.isInteger(t.grade)&&t.grade<4&&typeof t.home==='string'&&t.custom&&typeof t.custom==='object'&&

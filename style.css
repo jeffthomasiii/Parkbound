@@ -264,3 +264,15 @@ dialog small a{padding:0;min-height:28px}
 #feeTable{gap:7px}
 
 .mapFrame .roadControl{left:auto;right:10px}.drive,.drive section,.drive button,#roadResults button{overflow-wrap:anywhere;min-width:0;white-space:normal}.drive summary{cursor:pointer;padding:8px 0}.drive section .secondary,#roadResults button{padding:10px;height:auto}
+.rigForm,.rigForm #towFields:not([hidden]){display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.rigForm fieldset{border:1px solid var(--line);border-radius:12px;min-width:0;padding:9px 12px 12px;margin:0}
+.rigForm legend{font-size:14px;font-weight:700;padding:0 5px}
+.rigForm fieldset label{font-size:13px;color:var(--sub)}
+.rigForm input,.rigForm select{min-width:0;width:100%}
+.camping section{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.camping section small,.camping .campFlag{margin:0;line-height:1.45}
+.camping .campFlag,#rigError:not(:empty){padding:9px 11px;border-left:4px solid #ea9855;border-radius:6px;background:var(--soft);font-size:14px}
+.camping section button{min-height:44px;height:auto}
+.camping .parkLinks{display:flex;flex-wrap:wrap;gap:8px 14px}
+.camping a{display:inline-flex;align-items:center;min-height:36px;text-decoration:underline;text-underline-offset:3px}
+
