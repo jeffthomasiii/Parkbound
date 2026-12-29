@@ -212,3 +212,33 @@ assert.ok(explore().includes("Why this trip?"))
 `,{assert,fs,structuredClone})
 vm.runInNewContext(read('sw.js')+';for(let f of files)assert.ok(fs.existsSync(f),f)',{fs,assert,Request:function(f){return new String(f)},self:{addEventListener(){}}})
 console.log('Recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
+
+// Replay standalone startup, stale layout viewport and Android bar transitions.
+{
+ const listeners={},props={},env={bottom:0}
+ const window={innerWidth:385,innerHeight:798,screen:{height:825},visualViewport:{scale:1,height:798},
+  addEventListener:(event,fn)=>listeners[event]=fn,matchMedia:()=>env}
+ window.visualViewport.addEventListener=(event,fn)=>listeners.visual=fn
+ env.matches=true
+ const context={window,navigator:{userAgent:'Android'},document:{addEventListener:window.addEventListener},
+  requestAnimationFrame:f=>f(),cancelAnimationFrame:()=>{},getComputedStyle:()=>({getPropertyValue:()=>env.bottom+'px'}),
+  $:()=>({style:{setProperty:(k,v)=>props[k]=v}})}
+ vm.runInNewContext(read('app.js').split('\nrender()\n')[1].split('if(!accepted())')[0],context)
+ assert.equal(props['--bar-guard'],'56px')
+ window.visualViewport.height=742
+ listeners.visual()
+ assert.equal(props['--visible-height'],'742px')
+ assert.equal(props['--bar-guard'],'0px')
+ window.visualViewport.height=798
+ env.bottom=48
+ listeners.pageshow()
+ assert.equal(props['--bar-guard'],'0px')
+ env.bottom=0
+ listeners.visibilitychange()
+ assert.equal(props['--bar-guard'],'56px')
+ env.matches=false
+ listeners.resize()
+ assert.equal(props['--bar-guard'],'0px')
+ assert.ok(!read('index.html').includes('viewport-fit=cover'))
+ console.log('Android refresh, restored viewport and bottom inset checks passed')
+}

@@ -490,6 +490,34 @@ if(page===1)initMap()
 document.querySelector('.find').setAttribute('aria-label','Find park in passport');document.querySelector('.theme').setAttribute('aria-label','Change theme')
 }
 render()
+// Android can briefly report a system-bar-sized excess on standalone reload.
+function fitAppWindow(){
+ const root=$('root'),view=window.visualViewport
+ const installed=window.matchMedia('(display-mode: standalone)')
+ const android=/Android/i.test(navigator.userAgent)
+ function measure(){
+  if(view&&view.scale>1.01)return
+  const height=Math.floor(Math.min(window.innerHeight,view?.height||window.innerHeight))
+  if(height<=0)return
+  const bottom=parseFloat(getComputedStyle(root).getPropertyValue('--system-bottom'))||0
+  const gap=window.screen.height-height
+  const unprotected=android&&installed.matches&&height>window.innerWidth&&
+   !bottom&&gap>=-1&&gap<44
+  root.style.setProperty('--visible-height',height+'px')
+  root.style.setProperty('--bar-guard',unprotected?'56px':'0px')
+ }
+ let frame
+ function schedule(){
+  cancelAnimationFrame(frame)
+  frame=requestAnimationFrame(measure)
+ }
+ measure()
+ for(const event of ['resize','pageshow','orientationchange','focus'])window.addEventListener(event,schedule)
+ document.addEventListener('visibilitychange',schedule)
+ view?.addEventListener('resize',schedule)
+ installed.addEventListener?.('change',schedule)
+}
+fitAppWindow()
 if(!accepted())terms()
 if('serviceWorker' in navigator){let controlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(controlled&&!$('modal').open)location.reload()})}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>notify('Offline storage unavailable'))
