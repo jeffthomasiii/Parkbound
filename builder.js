@@ -136,7 +136,7 @@ function makePlan(source,names,title,editing){
  if(!stay.some(Boolean))stay[0]=parkDays(names[0])
  Object.assign(base,{r:-1,parks:names.slice(),title,fly:false,stay})
  if(!isBuilt(source))base.id=''
- if(edit&&!isBuilt(source)&&source.fly)base.home=start(source)
+ if(editing&&!isBuilt(source)&&source.fly)base.home=start(source)
  if(changed){
   base.segments=manualMiles(base)
   delete base.first

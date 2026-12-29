@@ -3,6 +3,9 @@ const read=p=>fs.readFileSync(p,'utf8')
 vm.runInNewContext(read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
 const seasonal=defaults(3)
+const flight={...seasonal,fly:true}
+assert.equal(start(makePlan(flight,["Acadia"],"Fresh",false)),"Set starting point")
+assert.equal(start(makePlan(flight,["Zion"],"Copy",true)),start(flight))
 for(const name of catalog){
  const stop=parkStop(name)
  assert.ok(stop.coords.length===2&&stop.coords.every(Number.isFinite),name)
