@@ -101,3 +101,11 @@ Open **Plan → Route & parks → RV, camping & pets** or use **Trip readiness**
 The December 2026 snapshot includes companion animal guidance for 64 parks and 31 campground examples across the 12 seasonal routes. Campground and road coverage is selective. Unknown limits and seasonal amenities need confirmation. Live availability is outside Parkbound. Nearby searches open Google Maps with the park or ferry gateway and category. Service animal rules differ.
 
 Official links are included in each park screen. Examples include [Zion large vehicles](https://www.nps.gov/zion/planyourvisit/large-vehicles.htm), [Glacier road limits](https://www.nps.gov/glac/planyourvisit/maps.htm), [Death Valley rules](https://www.nps.gov/deva/learn/management/rules-and-regulations.htm), [Upper Pines](https://www.nps.gov/yose/planyourvisit/pinescampgrounds.htm), [Devils Garden](https://www.recreation.gov/camping/campgrounds/234059), [Joshua Tree camping](https://www.nps.gov/jotr/planyourvisit/jumbo-rocks-campground.htm) and [NPS pets](https://www.nps.gov/subjects/pets/index.htm). Recheck alerts and individual listings before traveling.
+
+## Trip management in 1.12
+
+Open My Trips → Itinerary → Trip calendar. Use Dates & parks to set departure and visit lengths. Tap a visit to choose its start or drag it within the displayed week. The driving order stays fixed. Later visits shift and the estimate updates. Two adjacent half days can share a date. Check the drive and park access separately. Changing visit lengths resets custom spacing after confirmation.
+
+Booking dates stay fixed. Review warnings for overlapping stays, bookings beyond the trip, and permits outside a park visit. Set deadlines in Booking reminders. Export a .ics snapshot for Google or Apple Calendar. Pending deadlines request a one-day alert. Verify alerts in your calendar and replace old imports after changes. Parkbound does not send background notifications.
+
+Spending compares logged amounts with the current estimate. Save or update the trip after edits. Finish trip saves it to My Trips → Saved → History without marking parks visited. Open a past itinerary to reopen it. Private backups include expenses. Calendar files omit expense records, private notes and booking references.

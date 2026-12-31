@@ -114,7 +114,7 @@ function showMatches(filter){
  $('matches').scrollTop=0
 }
 function about(){
- modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.11</b><small>Independent trip planner</small></div></div>'+
+ modal('About Parkbound','<div class="fieldguide"><div class="portrait"><img src="icon192.png" alt=""><div><b>Parkbound · 1.12</b><small>Independent trip planner</small></div></div>'+
  '<p>Use Parkbound to group parks into trips, compare travel days and costs, and remember where you’ve been. Parkbound is independent of the National Park Service.</p>'+
  '<p>Use the '+officialApp+' and park websites for current alerts, maps, permits and visitor guidance. Download park content there before leaving coverage.</p>'+
  '<div class="stack">'+line(1,'Replay tour','Seven guided steps','startTour()')+line(3,'Terms of use','Planning, privacy and external links','terms(false)')+'</div>'+

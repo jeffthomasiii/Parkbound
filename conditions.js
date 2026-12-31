@@ -86,7 +86,7 @@ function shiftDate(date,days){
 function arrival(t,i){
  if(!t.date||i<0||!/^\d{4}-\d\d-\d\d$/.test(t.date)||!Number.isFinite(Date.parse(t.date)))return ''
  const days=t.stay.filter(Boolean)
- const offset=t.custom.short?Math.floor(i*t.days/days.length):t.before+days.slice(0,i).reduce((sum,n)=>sum+Math.ceil(n),0)
+ const offset=t.custom.short?Math.floor(i*t.days/days.length):timeline(t)[i].start
  return shiftDate(t.date,offset)
 }
 // Approximate solar events at a standard level horizon (-0.833 degrees).

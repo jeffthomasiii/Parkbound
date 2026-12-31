@@ -118,7 +118,7 @@ function dayText(t,a,b){
 function span(i){
  const stays=trip.stay.filter(Boolean)
  if(trip.custom.short)return dayText(trip,1+Math.floor(i*trip.days/stays.length),1+Math.floor(i*trip.days/stays.length))
- const a=trip.before+stays.slice(0,i).reduce((n,v)=>n+Math.ceil(v),0)
+ const a=timeline(trip)[i].start
  return dayText(trip,1+Math.floor(a),Math.ceil(a+stays[i]))+(stays[i]===.5?' · Half day':'')
 }
 function plan(){
@@ -168,14 +168,18 @@ function schedule(){
  const stay=r.stops.map((_,i)=>+v['p'+i])
  if(!stay.some(Boolean))return
  const changed=stay.some((x,i)=>!!x!==!!t.stay[i])
- Object.assign(t,{stay,before:+v.before,after:+v.after,date:v.date,days:+v.before+ +v.after+stay.reduce((a,b)=>a+Math.ceil(b),0)})
+ if(t.gaps&&stay.some((x,i)=>x!==t.stay[i])){
+  if(t.gaps.some(Boolean)&&!confirm('Changing visit lengths resets shared days and gaps. Continue?'))return
+  delete t.gaps
+ }
+ Object.assign(t,{stay,before:+v.before,after:+v.after,date:v.date,days:countDays({...t,stay,before:+v.before,after:+v.after})})
  t.custom.time=true;t.custom.short=false
  if(changed)refreshDrive(t)
  done()
  if(changed)notify(t.custom.auto?'Drive and budget updated':'Review your driving plan')
  })
  f.oninput=()=>{
- const d=r.stops.reduce((a,_,i)=>a+Math.ceil(+f.elements['p'+i].value),0),n=Math.ceil(d)+ +f.elements.before.value+ +f.elements.after.value
+ const d=r.stops.reduce((a,_,i)=>a+Math.ceil(+f.elements['p'+i].value),0),n=Math.ceil(d)+(t.gaps&&t.stay.every((x,i)=>x===+f.elements['p'+i].value)?t.gaps.reduce((a,b)=>a+b,0):0)+ +f.elements.before.value+ +f.elements.after.value
  $('duration').textContent=d?n+' days · '+(n-1)+' nights · '+estimate({...t,days:n})+' estimate':'Keep at least one park'
  f.querySelector('.primary').disabled=!d
  }
@@ -314,7 +318,7 @@ function refills(){
 }
 function outline(){
  const t=trip,d=t.custom.auto?drivePlan(t):null
- modal('Your itinerary',line(9,'Driving plan',t.custom.auto?driveSummary(drivePlan(t)):'Review stops & mileage','driveView()')+'<small>'+esc(start(t))+' · '+t.days+' days · '+estimate(t)+' estimated</small>'+
+ modal('Your itinerary',line(2,'Trip calendar','Schedule, spending & export','agenda()')+line(9,'Driving plan',t.custom.auto?driveSummary(drivePlan(t)):'Review stops & mileage','driveView()')+'<small>'+esc(start(t))+' · '+t.days+' days · '+estimate(t)+' estimated</small>'+
  (t.before?'<p>'+dayText(t,1,t.before)+' · Travel / rest</p>':'')+
  selected().map((s,i)=>'<p><b>'+span(i)+' · '+s.name+'</b>'+(d?'<small>Drive from '+esc(d.legs[i].from)+' · '+driveSummary(d.legs[i])+'</small>':'')+'<small>'+s.tip+'</small>'+(noteFor(s.name)?'<small class="memo">My note · '+esc(noteFor(s.name))+'</small>':'')+'</p>').join('')+
  (d&&!t.oneWay?'<p><b>Finish · '+esc(d.legs.at(-1).to)+'</b><small>'+driveSummary(d.legs.at(-1))+'</small></p>':'')+
@@ -363,11 +367,11 @@ function removeTrip(){db.saved=db.saved.filter(t=>t.id!==trip.id);trip.id='';per
 function itinerary(){
  const list=selected(),many=list.length>5,offset=many?slide:0
  return group(list.slice(offset,offset+5).map((s,j)=>line('<span class="num">'+(offset+j+1)+'</span>',s.name,span(offset+j),'parkInfo('+(offset+j)+')')).join('')+
- line(3,'Trip readiness','Stays, permits, packing & sharing','readiness()')+line(2,'Edit days & parks',trip.days+' days','schedule()')+line(3,'Trip notes',trip.notes?'View or edit notes':'Add notes','edit(4)'))+(many?pager(list.length,5):'')
+ line(3,'Trip readiness','Stays, permits, packing & sharing','readiness()')+line(2,'Trip calendar',deadlines(trip).length?deadlines(trip).length+' reminders · Spending':'Schedule, spending & export','agenda()')+line(3,'Trip notes',trip.notes?'View or edit notes':'Add notes','edit(4)'))+(many?pager(list.length,5):'')
 }
 function tripsPage(){
-let r=routeFor(trip),t=trip,ls=db.saved.slice(slide,slide+4)
-return title('My Trips',tab?link('Edit trip','go(2)'):link('New trip +','newTrip()'))+tabs(['Saved','Itinerary'])+(tab?'<div class="row"><b class="tripHeading">'+tripLabel(t)+'</b>'+B('Outline','outline()','link outlineLink')+'</div>'+itinerary()+'<div class="actions">'+B('View map','go(1)','secondary')+primary(t.id?'Update trip':'Save trip','saveTrip()')+'</div>':ls.length?group(ls.map((s,i)=>line(isBuilt(s)?tripArt(s):'<img class="patch" src="'+routes[s.r].img+'" alt="">',routeFor(s).name,(s.date?fmt(s.date):'Flexible')+' · '+s.days+' days · '+estimate(s),'loadTrip('+(slide+i)+')')).join(''))+(db.saved.length>4?pager(db.saved.length,4):'')+(t.id?B('Remove selected · '+tripLabel(t),"modal('Remove saved trip?',primary('Remove from device','removeTrip()'))",'danger'):''):'<div class="scene grow">'+tripArt(t)+'<h1>Save your first trip</h1>'+tripLabel(t)+primary('Continue planning','go(2)')+'</div>')
+let r=routeFor(trip),t=trip,active=db.saved.filter(s=>!s.completed),ls=active.slice(slide,slide+4)
+return title('My Trips',tab?link('Edit trip','go(2)'):link('History','tripHistory()')+link('New trip +','newTrip()'))+tabs(['Saved','Itinerary'])+(tab?'<div class="row"><b class="tripHeading">'+tripLabel(t)+'</b>'+B('Outline','outline()','link outlineLink')+'</div>'+itinerary()+'<div class="actions">'+B('View map','go(1)','secondary')+primary(t.id?'Update trip':'Save trip','saveTrip()')+'</div>':ls.length?group(ls.map((s,i)=>line(isBuilt(s)?tripArt(s):'<img class="patch" src="'+routes[s.r].img+'" alt="">',routeFor(s).name,(s.date?fmt(s.date):'Flexible')+' · '+s.days+' days · '+estimate(s),'loadTrip('+db.saved.indexOf(s)+')')).join(''))+(active.length>4?pager(active.length,4):'')+(t.id&&!t.completed?B('Remove selected · '+tripLabel(t),"modal('Remove saved trip?',primary('Remove from device','removeTrip()'))",'danger'):''):'<div class="scene grow">'+tripArt(t)+'<h1>'+(db.saved.length?'Plan your next trip':'Save your first trip')+'</h1>'+tripLabel(t)+primary('Continue planning','go(2)')+'</div>')
 }
 
 function parkInfo(i){idx=i;render();let s=selected()[i],prev=selected()[i-1],origin=prev?(prev.transfer?'':prev.to):(isBuilt(trip)?trip.home:start(trip))
@@ -483,9 +487,9 @@ function sidePanel(){
  return '<aside class="summary"><div class="scene">'+tripArt(t)+'<span class="eyebrow">'+r.month+' · '+r.stops.length+' parks</span><h2>'+tripLabel(t)+'</h2></div>'+title('Estimated cost',estimate(t))+Object.entries(costs(t)).map(([n,v])=>'<div class="breakdown">'+titleCost(n,money(v))+'<progress value="'+v+'" max="'+Math.max(total(t),1)+'"></progress></div>').join('')+link('Review route →','go(1)')+'</aside>'
 }
 function theme(){db.theme=db.theme==='sage'?'light':'sage';persist();render()}
-function backup(){modal('Local data','<p>Backups include your starting address, road routes, notes, trips, visits and private booking details. Keep the backup private. Restoring replaces your current records.</p>'+B('Export backup','exportData()','primary full')+'<p><label>Restore from backup<input type="file" accept=".json" onchange="restore(this.files[0])"></label></p>')}
+function backup(){modal('Local data','<p>Backups include your starting address, road routes, notes, trips, visits, expenses and private booking details. Keep the backup private. Restoring replaces your current records.</p>'+B('Export backup','exportData()','primary full')+'<p><label>Restore from backup<input type="file" accept=".json" onchange="restore(this.files[0])"></label></p>')}
 function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='Parkbound-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-async function restore(f){if(!f)return;try{let b=JSON.parse(await f.text()),valid=t=>t&&(!t.entry||(['manual','single','annual','owned'].includes(t.entry.mode)&&[t.entry.count,t.entry.nonresident].every(n=>Number.isInteger(n)&&n>=0)&&t.entry.nonresident<=t.entry.count))&&validRigs(t.rigs)&&validRoadData(t)&&validPrep(t.prep)&&Number.isInteger(t.r)&&validRoute(t)&&Object.keys({r:0,id:"",date:"",days:0,adults:0,dogs:0,vehicle:"",limit:0,mpg:0,rate:0,food:0,extra:0,notes:""}).every(k=>typeof t[k]===typeof defaults(0)[k]&&(typeof t[k]!=='number'||Number.isFinite(t[k])&&t[k]>=0&&t[k]<=1000000))&&t.mpg>=1&&t.days>=1&&(!t.stay?Number.isFinite(t.gas)&&Number.isFinite(t.miles)&&t.miles>=0&&t.miles<=30000:(
+async function restore(f){if(!f)return;try{let b=JSON.parse(await f.text()),valid=t=>t&&(!t.entry||(['manual','single','annual','owned'].includes(t.entry.mode)&&[t.entry.count,t.entry.nonresident].every(n=>Number.isInteger(n)&&n>=0)&&t.entry.nonresident<=t.entry.count))&&validJournal(t)&&validRigs(t.rigs)&&validRoadData(t)&&validPrep(t.prep)&&Number.isInteger(t.r)&&validRoute(t)&&Object.keys({r:0,id:"",date:"",days:0,adults:0,dogs:0,vehicle:"",limit:0,mpg:0,rate:0,food:0,extra:0,notes:""}).every(k=>typeof t[k]===typeof defaults(0)[k]&&(typeof t[k]!=='number'||Number.isFinite(t[k])&&t[k]>=0&&t[k]<=1000000))&&t.mpg>=1&&t.days>=1&&(!t.stay?Number.isFinite(t.gas)&&Number.isFinite(t.miles)&&t.miles>=0&&t.miles<=30000:(
  Array.isArray(t.stay)&&t.stay.length===routeFor(t).stops.length&&t.stay.some(Boolean)&&t.stay.every(n=>Number.isFinite(n)&&n>=0&&n<=90)&&
  [t.before,t.after,t.tank,t.grade,t.reserve,t.fees,t.flights,t.first??0].every(n=>Number.isFinite(n)&&n>=0&&n<=1000000)&&
  t.tank>=1&&t.reserve<=75&&Number.isInteger(t.grade)&&t.grade<4&&typeof t.home==='string'&&t.custom&&typeof t.custom==='object'&&

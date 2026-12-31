@@ -1,7 +1,40 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=p=>fs.readFileSync(p,'utf8')
-vm.runInNewContext(read('camp.js')+';'+read('routing.js')+';'+read('conditions.js')+';'+read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
+vm.runInNewContext(read('calendar.js')+';'+read('camp.js')+';'+read('routing.js')+';'+read('conditions.js')+';'+read('travel.js')+';'+read('roads.js')+';'+read('builder.js')+';'+read('guide.js')+';'+read('data.js')+';'+read('app.js').split('\nrender()')[0]+`
 assert.equal(routes.length,12)
+{
+ const t=defaults(3)
+ t.date='2028-02-29';t.stay=[.5,.5,.5,1,0];t.days=countDays(t)
+ assert.ok(validJournal(t))
+ const original=total(t)
+ t.gaps=movePlan(t,1,0);t.days=countDays(t)
+ assert.equal(t.days,4)
+ assert.equal(total(t),original-t.rate-t.food*t.adults)
+ assert.equal(arrival(t,1),t.date)
+ assert.equal(arrival(t,2),'2028-03-01')
+ assert.equal(movePlan(t,2,0),null)
+ assert.equal(movePlan(t,3,1),null)
+ assert.equal(movePlan(t,0,-1),null)
+ assert.ok(validJournal(t))
+ assert.ok(!validJournal({...t,gaps:[0,-1,-1,0]}))
+ const booking={name:'PRIVATE',kind:'Trail permit',status:'To book',date:'2028-03-02',park:'Zion',due:'2028-02-01',ref:'SECRET'}
+ const stay={...booking,kind:'Hotel',date:t.date,nights:2,status:'Confirmed'}
+ t.prep={items:[booking,stay,{...stay,date:'2028-03-01'},{...booking,status:'Cancelled'}]}
+ assert.equal(clashes(t).length,2)
+ assert.equal(deadlines(t).length,1)
+ t.completed=t.date
+ t.expenses=[{category:'Fuel',cents:5132,date:t.date,note:'PRIVATE'}]
+ assert.equal(spent(t),5132)
+ assert.ok(validJournal(JSON.parse(JSON.stringify(t))))
+ assert.ok(!validJournal({...t,expenses:[{...t.expenses[0],cents:-5}]}))
+ const cal=calendarData(t)
+ assert.equal(cal.split('BEGIN:VEVENT').length-1,8)
+ assert.equal(cal.split('BEGIN:VALARM').length-1,1)
+ assert.ok(cal.includes('DTEND;VALUE=DATE:20280301'))
+ assert.ok(!/SECRET|PRIVATE|Canyonlands/.test(cal))
+ assert.ok(cal.split(String.fromCharCode(13,10)).every(s=>new TextEncoder().encode(s).length<=75))
+ console.log('Shared dates, conflicts, deadlines, calendar privacy and expense records passed')
+}
 // 1.11 vehicle boundaries, equipment types, campground preferences and privacy
 {
  const t=defaults(3)
@@ -352,7 +385,7 @@ assert.ok(weatherHTML(null,null,'2027-04-01','America/Denver').includes('Alerts 
 const mockWeather=weatherHTML([{startTime:'2027-04-01T15:00:00',name:'Thursday',shortForecast:'Clear',temperature:61,temperatureUnit:'F'}],[{properties:{event:'<Test>'}}],'2027-04-01','America/Denver')
 assert.ok(mockWeather.includes('61°F')&&mockWeather.includes('&lt;Test&gt;'))
 
-`,{assert,fs,structuredClone})
+`,{assert,fs,structuredClone,TextEncoder,console})
 vm.runInNewContext(read('sw.js')+';for(let f of files)assert.ok(fs.existsSync(f),f)',{fs,assert,Request:function(f){return new String(f)},self:{addEventListener(){}}})
 console.log('Vehicle profiles, park limits, campsites, pet guidance, road routes, one-way miles, regional prices, daylight, pass comparisons, weather, booking dates, recommendations, readiness, sharing privacy, driving plans, stop suggestions, refills, custom trips, 12 seasonal trips, 40 numbered park pins, 64 parks, budget, templates and offline assets passed')
 

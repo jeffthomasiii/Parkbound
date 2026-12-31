@@ -107,7 +107,7 @@ function records(stay){
  const b=stayBill(trip)
  const rows=items().map((x,i)=>({x,i})).filter(({x})=>stayItem(x)===stay).sort((a,b)=>(a.x.due||a.x.date||'z').localeCompare(b.x.due||b.x.date||'z'))
  modal(stay?'Campgrounds & lodging':'Reservations & permits','<div class="kit">'+
- (stay?'<section>'+titleCost('Overnight estimate',money(b.cost))+'<small>'+nightsText(b.nights)+' entered · '+b.open+' at '+money(trip.rate)+' fallback rate. '+(b.over?'Check for extra or overlapping nights. ':'')+'Cancelled and skipped stops are excluded.</small></section>':'<small>Track booking dates and deadlines here. Book with the provider and enter fees under Budget. Reminders are shown in the app only.</small>')+
+ (stay?'<section>'+titleCost('Overnight estimate',money(b.cost))+'<small>'+nightsText(b.nights)+' entered · '+b.open+' at '+money(trip.rate)+' fallback rate. '+(b.over?'Check for extra or overlapping nights. ':'')+'Cancelled and skipped stops are excluded.</small></section>':'<small>Track booking dates and deadlines here. Book with the provider and enter fees under Budget. Export deadlines from Trip calendar.</small>')+
  primary(stay?'Add stay':'Add reservation','editRecord('+stay+')')+
  (rows.length?'<div class="stack">'+rows.map(({x,i})=>line(stay?3:2,x.name||x.kind,recordLabel(x),'editRecord('+stay+','+i+')')).join('')+'</div>':'')+
  B('RV, camping & pets','accessGuide()','link')+backReady()+'</div>')

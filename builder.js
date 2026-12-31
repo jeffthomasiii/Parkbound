@@ -117,7 +117,7 @@ function validRoute(t){
 const needsMiles=t=>!milesOf(t.segments)
 const estimate=t=>money(total(t))+(needsMiles(t)?' excl. fuel':'')
 const parkDays=n=>Math.max(1,parseInt(parkGuide[n].time,10)||1)
-const countDays=t=>t.before+t.after+t.stay.reduce((sum,n)=>sum+Math.ceil(n),0)
+const countDays=t=>(t.gaps||[]).reduce((a,b)=>a+b,0)+t.before+t.after+t.stay.reduce((sum,n)=>sum+Math.ceil(n),0)
 function manualMiles(t){
  const first=parkGuide[t.parks[0]].region.split(/,| &/)[0]
  const state=({Alaska:'AK',Maine:'ME',Arizona:'AZ',California:'CA',Colorado:'CO',Florida:'FL',Utah:'UT',Nevada:'NV',Washington:'WA',Oregon:'OR',Texas:'TX','New Mexico':'NM',Wyoming:'WY',Montana:'MT',Tennessee:'TN',Virginia:'VA','West Virginia':'WV','South Dakota':'SD','North Dakota':'ND',Hawaiʻi:'HI',Arkansas:'AR',Missouri:'MO',Kentucky:'KY',Minnesota:'MN',Ohio:'OH',Indiana:'IN','South Carolina':'SC'})[first]
@@ -147,6 +147,7 @@ function makePlan(source,names,title,editing){
  }
  if(changed||!isBuilt(source)&&!base.custom.miles)refreshDrive(base)
  if(editing&&source.first!=null&&endpoints(source)[0]===endpoints(base)[0]&&base.segments[0].state===source.segments[0].state)base.first=source.first
+ if(changed||stay.some((v,i)=>v!==source.stay[i]))delete base.gaps
  base.days=countDays(base)
  return base
 }
